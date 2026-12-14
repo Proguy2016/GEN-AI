@@ -259,6 +259,8 @@ button, a.button {
 }
 a.button { display: inline-flex; align-items: center; text-decoration: none; }
 button:active:not(:disabled) { transform: translateY(1px); }
+/* No nudge on the line: a transform would lift the stop onto its own layer, under the track. */
+.stage-link:active:not(:disabled) { transform: none; }
 button:disabled { border-color: var(--rule-strong); color: #7a8699; background: var(--surface-2); cursor: not-allowed; }
 button.primary { background: var(--line-blue); color: var(--on-blue); }
 button.approve { background: var(--green-ink); border-color: var(--green-ink); color: #fff; }
