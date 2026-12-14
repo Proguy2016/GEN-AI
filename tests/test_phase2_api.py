@@ -109,6 +109,17 @@ def test_run_records_results_per_case(api, plan_dict):
     assert api.run_calls[0]["hosts"] and "127.0.0.1" in api.run_calls[0]["hosts"]
 
 
+def test_run_with_a_skipped_test_is_incomplete_not_passed(api, plan_dict):
+    sid, _ = approved_code(api, plan_dict)
+    api.run_outcomes["test_tc2_reset_clears_username"] = "skipped"
+    run = api.post(f"/api/suites/{sid}/runs", json={}).json()["runs"][0]
+    assert run["status"] == "incomplete"
+
+    api.run_outcomes["test_tc1_valid_login_shows_welcome"] = "skipped"
+    run = api.post(f"/api/suites/{sid}/runs", json={}).json()["runs"][0]
+    assert run["status"] == "incomplete"  # every test skipped: still not a pass
+
+
 def test_rescan_repair_and_rerun_affected_cases(api, plan_dict):
     sid, _ = approved_code(api, plan_dict)
     state = api.post(f"/api/suites/{sid}/rescan", json={"url": ""}).json()

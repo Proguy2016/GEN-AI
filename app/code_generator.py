@@ -17,7 +17,7 @@ from __future__ import annotations
 import keyword
 import re
 
-from app.plans import TestCase, TestPlan, referenced_element_ids
+from app.plans import TestCase, TestPlan, case_id_slug, referenced_element_ids
 from app.schemas import InspectionRecord, ObservedElement
 
 BASE_PAGE_SOURCE = '''"""Base page object shared by every generated page class (Page Object Model)."""
@@ -93,7 +93,7 @@ def page_module_name(class_name: str) -> str:
 
 def name_for_test(case: TestCase) -> str:
     """Name used for the generated test; it starts with the case id so results map back."""
-    name = f"test_{slugify(case.case_id, 2)}_{slugify(case.title)}".rstrip("_")
+    name = f"test_{case_id_slug(case.case_id)}_{slugify(case.title)}".rstrip("_")
     return name if name != "test_" else "test_case"
 
 

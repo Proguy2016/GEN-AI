@@ -26,12 +26,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import assistant
-from app.code_generator import attribute_names_in_code, generate_code, name_for_test, slugify
+from app.code_generator import attribute_names_in_code, generate_code, name_for_test
 from app.code_validator import ValidationReport, validate_code
 from app.config import PROJECT_ROOT, Settings, load_settings
 from app.llm import GeminiClient, LLMClientError, LLMResponse
 from app.maintenance import RepairError, apply_repairs, compare_inspections
-from app.plans import TestPlan, audit_plan, cases_using_elements, parse_requirements
+from app.plans import TestPlan, audit_plan, case_id_slug, cases_using_elements, parse_requirements
 from app.runner_bridge import RunnerExecutionError, run_isolated_inspection, run_isolated_tests
 from app.schemas import (
     AnalyzeRequest,
@@ -547,8 +547,13 @@ class RunRequest(BaseModel):
 
 
 def case_for_test(test_name: str, plan: TestPlan) -> str:
+    """Map a test function back to its case: exact generated name first, then the id prefix
+    (for tests a tester renamed). Exact first, so test_tc_1_... never maps to case 'TC'."""
     for case in plan.cases:
-        if test_name == name_for_test(case) or test_name.startswith(f"test_{slugify(case.case_id, 2)}_"):
+        if test_name == name_for_test(case):
+            return case.case_id
+    for case in plan.cases:
+        if test_name.startswith(f"test_{case_id_slug(case.case_id)}_"):
             return case.case_id
     return ""
 
@@ -589,8 +594,11 @@ def run_tests(suite_id: str, req: RunRequest) -> dict:
         status = "error"
     elif any(r.outcome in ("failed", "error") for r in results):
         status = "failed"
-    else:
+    elif all(r.outcome == "passed" for r in results):
         status = "passed"
+    else:
+        # Something was skipped: an approved case that did not run is not a pass.
+        status = "incomplete"
     record = TestRunRecord(
         run_id=run_id, suite_id=suite.suite_id, code_version=code_version.number,
         plan_version=plan_version.number, selected_cases=req.case_ids or sorted(known),

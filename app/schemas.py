@@ -239,7 +239,8 @@ class TestRunRecord(BaseModel):
     code_version: int
     plan_version: int
     selected_cases: list[str]
-    status: Literal["passed", "failed", "error"]
+    # incomplete: nothing failed, but at least one selected test was skipped or none passed
+    status: Literal["passed", "failed", "error", "incomplete"]
     test_duration_ms: int  # browser/test execution time, kept apart from model time
     created_at: str
     results: list[TestResult] = Field(default_factory=list)

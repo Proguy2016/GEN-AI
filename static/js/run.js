@@ -62,13 +62,16 @@ export function renderRun() {
   );
 }
 
+// "incomplete" (something was skipped) is a warning, not a failure and not a pass.
+const statusKind = (status) => (status === "passed" ? "pass" : status === "incomplete" ? "warn" : "fail");
+
 function runResults(run) {
   const suiteId = state.suite.suite.suite_id;
   const passed = run.results.filter((r) => r.outcome === "passed").length;
   return h("div", { class: "panel stack" },
     h("div", { class: "panel-head", style: "margin: 0" },
       h("h3", {}, run === state.suite.runs[0] ? "Latest run" : `Run from ${formatTime(run.created_at)}`),
-      chip(run.status, run.status === "passed" ? "pass" : "fail")),
+      chip(run.status, statusKind(run.status))),
     h("div", { class: "timing" },
       metric("Passed", `${passed} of ${run.results.length}`),
       metric("Test execution time", formatMs(run.test_duration_ms)),
@@ -85,14 +88,16 @@ function resultRows(result, run, suiteId) {
   const detail = h("tr", { class: "detail hidden" }, h("td", { colspan: "4" },
     h("div", { class: "grid-2" },
       h("div", { class: "stack" },
-        result.failure_message ? h("div", { class: "notice error small" }, result.failure_message) : h("div", { class: "notice ok small" }, "All expected results held."),
+        result.outcome === "skipped"
+          ? h("div", { class: "notice warn small" }, `Skipped, so nothing was checked${result.failure_message ? `: ${result.failure_message}` : "."}`)
+          : result.failure_message ? h("div", { class: "notice error small" }, result.failure_message) : h("div", { class: "notice ok small" }, "All expected results held."),
         result.failure_details ? h("pre", {}, result.failure_details) : null,
         feedbackBox(result, run)),
       result.screenshot
         ? h("a", { href: `/api/suites/${suiteId}/runs/${run.run_id}/screenshots/${result.screenshot}`, target: "_blank", rel: "noopener" },
             h("img", { class: "thumb", loading: "lazy", alt: `Screenshot at the end of ${result.test_name}`, src: `/api/suites/${suiteId}/runs/${run.run_id}/screenshots/${result.screenshot}` }))
         : h("span", { class: "muted" }, "No screenshot"))));
-  const toggle = h("button", { type: "button", class: "ghost", onclick: () => detail.classList.toggle("hidden") }, ok ? "Details" : "Why it failed");
+  const toggle = h("button", { type: "button", class: "ghost", onclick: () => detail.classList.toggle("hidden") }, ok ? "Details" : result.outcome === "skipped" ? "Why it was skipped" : "Why it failed");
   return [
     h("tr", { class: "result-row" },
       h("td", {}, chip(result.outcome, ok ? "pass" : "fail")),
@@ -136,7 +141,7 @@ function runHistory(runs, shown) {
         onclick: () => { shownRunId = r.run_id; renderRun(); },
       },
         h("td", { class: "small nowrap" }, formatTime(r.created_at)),
-        h("td", {}, chip(r.status, r.status === "passed" ? "pass" : "fail")),
+        h("td", {}, chip(r.status, statusKind(r.status))),
         h("td", {}, r.selected_cases.join(", ")),
         h("td", { class: "num" }, formatMs(r.test_duration_ms))))))));
 }

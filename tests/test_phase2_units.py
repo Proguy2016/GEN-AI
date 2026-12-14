@@ -126,6 +126,60 @@ def test_validator_rejects_non_unique_locator(generated, inspection_v2):
     assert any(c.status == "not_unique" for c in report.locator_checks)
 
 
+@pytest.mark.parametrize(
+    "injected",
+    [
+        # A locator behind another name cannot be checked against the inspection.
+        "def test_alias(page):\n    p = page\n    p.locator('#not-there').click()\n    expect(page).to_have_title('x')\n",
+        # Neither can a locator chained from another locator.
+        "def test_chain(page):\n    page.locator('body').locator('#not-there').click()\n    expect(page).to_have_title('x')\n",
+    ],
+)
+def test_validator_rejects_locators_it_cannot_check(generated, inspection_v1, injected):
+    files = dict(generated)
+    files["tests/test_login_suite.py"] += "\n\n" + injected
+    report = validate_code(files, inspection_v1, HOSTS)
+    assert not report.ok
+    assert any("other than page" in e for e in report.locator_errors)
+
+
+@pytest.mark.parametrize(
+    "injected, message",
+    [
+        ("def test_empty(page):\n    pass\n", "no expect"),
+        ("def test_expect_without_check(page):\n    expect(page)\n", "no expect"),
+        ("class TestHidden:\n    def test_inside_class(self, page):\n        pass\n", "no expect"),
+        ("def test_assert_true(page):\n    assert True\n", "no expect"),
+    ],
+)
+def test_validator_requires_an_assertion_in_every_test(generated, inspection_v1, injected, message):
+    files = dict(generated)
+    files["tests/test_login_suite.py"] += "\n\n" + injected
+    report = validate_code(files, inspection_v1, HOSTS)
+    assert not report.ok
+    assert any(message in e for e in report.structure_errors)
+
+
+def test_validator_rejects_duplicate_test_names(generated, inspection_v1):
+    files = dict(generated)
+    files["tests/test_login_suite.py"] += (
+        "\n\ndef test_tc1_valid_login_shows_welcome(page):\n    expect(page).to_have_title('x')\n"
+    )
+    report = validate_code(files, inspection_v1, HOSTS)
+    assert not report.ok
+    assert any("same name" in e for e in report.structure_errors)
+
+
+@pytest.mark.parametrize("second_id", ["TC_1", "TC 1", "tc-1"])
+def test_audit_rejects_case_ids_that_give_the_same_test_name(plan_dict, inspection_v1, second_id):
+    plan_dict["cases"][0]["case_id"] = "TC-1"
+    plan_dict["cases"][1]["case_id"] = second_id
+    plan_dict["cases"][1]["title"] = plan_dict["cases"][0]["title"]
+    plan = TestPlan.model_validate(plan_dict)
+    issues = audit_plan(plan, inspection_v1, {"R1", "R2"})
+    assert any(i.severity == "error" and "same name" in i.message for i in issues)
+
+
 def test_name_for_test_matches_generated_function(plan_dict, generated):
     plan = TestPlan.model_validate(plan_dict)
     for case in plan.cases:

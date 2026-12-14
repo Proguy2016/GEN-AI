@@ -108,6 +108,15 @@ def parse_requirements(text: str) -> dict[str, str]:
     return requirements
 
 
+def case_id_slug(case_id: str) -> str:
+    """The case-id part of a generated test name: 'TC-1' -> 'tc_1', 'TC1' -> 'tc1'.
+
+    code_generator.name_for_test builds test names from it, so two case ids with the same
+    slug (TC-1 and TC_1) would give two tests the same name; audit_plan rejects that.
+    """
+    return "_".join(re.findall(r"[a-z0-9]+", case_id.lower())[:2])
+
+
 def audit_plan(
     plan: TestPlan, inspection: InspectionRecord, requirement_ids: set[str]
 ) -> list[PlanIssue]:
@@ -125,11 +134,19 @@ def audit_plan(
         error("", "The plan has no test cases.")
 
     seen_ids: set[str] = set()
+    seen_slugs: dict[str, str] = {}  # slug -> first case id that produced it
     for case in plan.cases:
         cid = case.case_id
+        slug = case_id_slug(cid)
         if cid in seen_ids:
             error(cid, f"Duplicate case_id '{cid}'.")
+        elif not slug:
+            error(cid, f"Case id '{cid}' needs at least one letter or digit.")
+        elif slug in seen_slugs:
+            error(cid, f"Case ids '{seen_slugs[slug]}' and '{cid}' would give their tests the same "
+                       "name, so one test would replace the other. Give them distinct ids.")
         seen_ids.add(cid)
+        seen_slugs.setdefault(slug, cid)
 
         for ref in case.requirement_refs:
             if ref not in requirement_ids:
