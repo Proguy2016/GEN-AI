@@ -46,7 +46,7 @@ export function renderRun() {
   mount(body,
     h("div", { class: "panel stack" },
       h("div", { class: "panel-head", style: "margin: 0" },
-        h("h3", {}, `Code v${code.version.number} (from plan v${code.version.based_on})`),
+        h("h3", {}, "Tests to run"),
         approved ? h("span", { class: "stamp" }, icons.check(), "Approved for execution")
           : h("span", { class: "stamp pending" }, icons.lock(), "Approve the code first (Gate 2)")),
       h("div", { class: "row" }, cases.map((c) => h("label", { class: "check", style: "min-width: 220px" },
@@ -57,7 +57,7 @@ export function renderRun() {
         h("span", { class: "mono" }, c.case_id), c.title))),
       h("div", { class: "row" }, runButton,
         h("button", { type: "button", class: "ghost", onclick: () => { chosenCases = new Set(cases.map((c) => c.case_id)); renderRun(); } }, "Select all"))),
-    shown ? runResults(shown) : h("div", { class: "empty" }, h("strong", {}, "No runs yet"), "Results, screenshots and failure details appear here."),
+    shown ? runResults(shown) : h("div", { class: "empty" }, h("strong", {}, "No runs yet")),
     runs.length > 1 ? runHistory(runs, shown) : null,
   );
 }
@@ -67,22 +67,22 @@ function runResults(run) {
   const passed = run.results.filter((r) => r.outcome === "passed").length;
   return h("div", { class: "panel stack" },
     h("div", { class: "panel-head", style: "margin: 0" },
-      h("h3", {}, `Run ${run.run_id}`),
+      h("h3", {}, run === state.suite.runs[0] ? "Latest run" : `Run from ${formatTime(run.created_at)}`),
       chip(run.status, run.status === "passed" ? "pass" : "fail")),
     h("div", { class: "timing" },
       metric("Passed", `${passed} of ${run.results.length}`),
       metric("Test execution time", formatMs(run.test_duration_ms)),
-      metric("Code / plan", `v${run.code_version} / v${run.plan_version}`),
       metric("Started", formatTime(run.created_at))),
     h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Result"), h("th", {}, "Case"), h("th", {}, "Test"), h("th", { class: "num" }, "Time"), h("th", {}, ""))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Result"), h("th", {}, "Test case"), h("th", { class: "num" }, "Time"), h("th", {}, ""))),
       h("tbody", {}, run.results.map((r) => resultRows(r, run, suiteId))))),
     run.runner_output ? h("details", {}, h("summary", { class: "small" }, "pytest output"), h("pre", { class: "small", style: "max-height: 260px; overflow: auto" }, run.runner_output)) : null);
 }
 
 function resultRows(result, run, suiteId) {
   const ok = result.outcome === "passed";
-  const detail = h("tr", { class: "detail hidden" }, h("td", { colspan: "5" },
+  const title = state.suite.code.cases.find((c) => c.case_id === result.case_id)?.title || result.test_name;
+  const detail = h("tr", { class: "detail hidden" }, h("td", { colspan: "4" },
     h("div", { class: "grid-2" },
       h("div", { class: "stack" },
         result.failure_message ? h("div", { class: "notice error small" }, result.failure_message) : h("div", { class: "notice ok small" }, "All expected results held."),
@@ -96,8 +96,7 @@ function resultRows(result, run, suiteId) {
   return [
     h("tr", { class: "result-row" },
       h("td", {}, chip(result.outcome, ok ? "pass" : "fail")),
-      h("td", { class: "mono" }, result.case_id || "?"),
-      h("td", { class: "mono small" }, result.test_name),
+      h("td", {}, h("span", { class: "case-id" }, result.case_id || "?"), " ", title),
       h("td", { class: "num" }, durationBar(result, run)),
       h("td", {}, toggle)),
     detail,
@@ -118,30 +117,28 @@ function feedbackBox(result, run) {
   return h("div", { class: "stack" },
     h("label", { class: "field" }, `Feedback on ${result.case_id || result.test_name}`, text),
     h("div", {}, h("button", {
-      type: "button",
+      type: "button", title: "The model is told never to weaken an assertion just to make a test pass.",
       onclick: () => {
         state.pendingFeedback = { text: `${result.case_id}: ${text.value}`.trim(), runId: run.run_id };
         document.dispatchEvent(new CustomEvent("go-stage", { detail: "design" }));
         toast("Feedback moved to the design stage. Ask the model to revise there.");
       },
-    }, "Revise this case")),
-    h("p", { class: "muted small" }, "A failing test may have found a bug in the page. The model is told never to weaken an assertion just to make it pass."));
+    }, "Revise this case")));
 }
 
 function runHistory(runs, shown) {
   return h("div", { class: "panel" },
     h("h3", {}, "Earlier runs"),
     h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Run"), h("th", {}, "Status"), h("th", {}, "Cases"), h("th", { class: "num" }, "Time"), h("th", {}, "When"))),
+      h("thead", {}, h("tr", {}, h("th", {}, "When"), h("th", {}, "Result"), h("th", {}, "Cases"), h("th", { class: "num" }, "Time"))),
       h("tbody", {}, runs.map((r) => h("tr", {
         class: `selectable ${r === shown ? "hovered" : ""}`,
         onclick: () => { shownRunId = r.run_id; renderRun(); },
       },
-        h("td", { class: "mono small" }, r.run_id),
+        h("td", { class: "small nowrap" }, formatTime(r.created_at)),
         h("td", {}, chip(r.status, r.status === "passed" ? "pass" : "fail")),
         h("td", {}, r.selected_cases.join(", ")),
-        h("td", { class: "num" }, formatMs(r.test_duration_ms)),
-        h("td", { class: "small" }, formatTime(r.created_at))))))));
+        h("td", { class: "num" }, formatMs(r.test_duration_ms))))))));
 }
 
 function metric(label, value) {

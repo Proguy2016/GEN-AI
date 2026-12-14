@@ -40,15 +40,14 @@ MIN_SCORE = 0.30   # below this a new element is not considered a candidate at a
 CLEAR_LEAD = 0.15  # the best candidate must beat the runner-up by this much
 
 
+KIND_WORDS = {"input": "field", "textarea": "field", "select": "dropdown", "a": "link", "button": "button"}
+
+
 def describe(el: ObservedElement) -> str:
-    """Short human summary, e.g. '<button> "Login" #login-button'."""
-    text = el.accessible_label or el.placeholder or el.visible_text or el.element_name
-    parts = [f"<{el.tag}>"]
-    if text:
-        parts.append(f'"{text[:40]}"')
-    if el.html_id:
-        parts.append(f"#{el.html_id}")
-    return " ".join(parts)
+    """Short plain summary for the tester, e.g. '"Log in" button'."""
+    text = el.accessible_label or el.placeholder or el.visible_text or el.element_name or el.html_id
+    kind = "checkbox" if el.input_type in ("checkbox", "radio") else KIND_WORDS.get(el.tag, el.tag)
+    return f'"{text[:40]}" {kind}' if text else kind
 
 
 def _same(a: str, b: str) -> bool:
@@ -132,24 +131,24 @@ def compare_inspections(
         if landed and landed[1] == 1 and landed[0] in top_ids:
             changes.append(ElementChange(
                 **base, status="unchanged", proposed_element_id=landed[0],
-                explanation=f"The approved locator still matches exactly one element ({landed[0]}).",
+                explanation="Found in the same place on the new page.",
             ))
             claimed.add(landed[0])
             continue
 
         broke = (
-            "The approved locator no longer matches any element."
+            "The test can no longer find it."
             if not landed else
-            f"The approved locator now matches {landed[1]} elements."
+            f"The test's locator now finds {landed[1]} elements instead of one."
             if landed[1] != 1 else
-            f"The approved locator now points at {landed[0]}, which looks like a different element."
+            "The test's locator now finds a different element."
         )
 
         # 2. Nothing similar on the new page.
         if not candidates:
             changes.append(ElementChange(
                 **base, status="removed",
-                explanation=f"{broke} No element on the new page resembles it. Please decide how to update the test.",
+                explanation=f"{broke} Nothing on the new page looks like it. Decide how to update the test.",
             ))
             continue
 
@@ -163,8 +162,8 @@ def compare_inspections(
             changes.append(ElementChange(
                 **base, status="changed", proposed_element_id=best.element_id,
                 explanation=(
-                    f"{broke} Best match is {best.element_id} (score {best.score}, next {runner_up:.2f}). "
-                    f"Proposed locator: {best.locator.expression}"
+                    f"{broke} It most likely became the {best.summary} ({round(best.score * 100)}% match"
+                    + (f", the next best is {round(runner_up * 100)}%)." if runner_up else ").")
                 ),
             ))
             claimed.add(best.element_id)
@@ -172,12 +171,12 @@ def compare_inspections(
 
         # 4. Several plausible matches (or no unique locator): ask the tester.
         reason = (
-            f"{len([c for c in candidates if best.score - c.score < CLEAR_LEAD])} elements are similarly likely"
-            if not clear_winner else f"{best.element_id} has no unique locator"
+            f"{len([c for c in candidates if best.score - c.score < CLEAR_LEAD])} elements look equally likely"
+            if not clear_winner else f"the {best.summary} cannot be found uniquely"
         )
         changes.append(ElementChange(
             **base, status="ambiguous",
-            explanation=f"{broke} {reason}, so the assistant will not guess. Choose the right element.",
+            explanation=f"{broke} {reason[0].upper()}{reason[1:]}, so the assistant will not guess. Pick the right one below.",
         ))
 
     used_now = claimed | {c.proposed_element_id for c in changes if c.proposed_element_id}

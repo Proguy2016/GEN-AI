@@ -35,13 +35,12 @@ export function renderCode() {
   const header = h("div", { class: "panel row", style: "justify-content: space-between" },
     h("div", { class: "row" }, generate,
       !plan.version.approved_at ? h("span", { class: "muted small" }, h("span", {}, icons.lock()), " Approve the test plan first (Gate 1)") : null,
-      outdated ? chip(`Code is from plan v${code.version.based_on}; latest plan is v${plan.version.number}`, "warn") : null),
-    code ? h("span", { class: "muted small" }, `Code v${code.version.number}, ${code.version.source}: ${code.version.note}`) : null);
+      outdated ? chip(`Code is from plan v${code.version.based_on}; latest plan is v${plan.version.number}`, "warn") : null));
 
   if (!code) {
     mount(gate);
     mount(body, header, h("div", { class: "empty" }, h("strong", {}, "No code yet"),
-      "Once the plan is approved, the assistant renders it as pytest + Playwright tests with a page object."));
+      "Approve the plan, then generate."));
     return;
   }
   if (code.version.number !== editsVersion) {
@@ -71,7 +70,7 @@ function editorPanel(code, paths) {
       setSuite(await api("PUT", `/api/suites/${state.suite.suite.suite_id}/code`, { files, note: "Tester edit during code review" }));
       toast("Edited code saved as a new version and re-validated.");
     }),
-  }, "Save edits as a new version");
+  }, "Save edits");
 
   return h("div", { class: "panel" },
     h("div", { class: "tabs", role: "tablist" }, paths.map((p) => h("button", {
@@ -79,14 +78,13 @@ function editorPanel(code, paths) {
       onclick: () => { openFile = p; renderCode(); },
     }, p, edits[p] !== undefined ? " (edited)" : ""))),
     area,
-    h("div", { class: "row", style: "margin-top: 8px" }, saveButton,
-      h("span", { class: "muted small" }, "Edits are validated again: you cannot approve code with an unobserved locator.")));
+    h("div", { class: "row", style: "margin-top: 8px" }, saveButton));
 }
 
 function validationPanel(code) {
   const v = code.validation;
   const line = (ok, title, errors) => h("div", { class: "check-row" },
-    h("span", { style: `color: var(--${ok ? "pass" : "fail"})` }, ok ? icons.check() : "x"),
+    h("span", { style: `color: var(--${ok ? "green-ink" : "red-ink"})` }, ok ? icons.check() : "x"),
     h("div", {}, h("b", {}, title), errors.length ? h("ul", { class: "small", style: "margin: 4px 0 0; padding-left: 16px" }, errors.map((e) => h("li", {}, e))) : null));
 
   return h("div", { class: "panel stack" },
@@ -95,7 +93,9 @@ function validationPanel(code) {
       line(v.syntax_errors.length === 0, "Python syntax (ast.parse)", v.syntax_errors),
       line(v.safety_errors.length === 0, "Safety rules (imports, calls, target host)", v.safety_errors),
       line(v.locator_errors.length === 0, "Locators verified against the inspection", v.locator_errors)),
-    h("div", { class: "table-wrap" }, h("table", {},
+    h("details", { open: v.locator_errors.length > 0 },
+      h("summary", { class: "small" }, `Every locator checked (${v.locator_checks.length})`),
+      h("div", { class: "table-wrap", style: "margin-top: 8px" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Line"), h("th", {}, "Locator"), h("th", {}, "Result"))),
       h("tbody", {}, v.locator_checks.map((c) => h("tr", {},
         h("td", { class: "mono small" }, `${c.file.split("/").pop()}:${c.line}`),
@@ -103,7 +103,7 @@ function validationPanel(code) {
         h("td", {}, c.status === "verified" ? chip(`${c.element_id}, unique`, "pass")
           : c.status === "page_level" ? chip("page body", "info")
           : c.status === "not_unique" ? chip(`${c.match_count} matches`, "warn")
-          : chip("not observed", "fail"))))))));
+          : chip("not observed", "fail")))))))));
 }
 
 function approveBar(code, suiteId) {
@@ -117,6 +117,6 @@ function approveBar(code, suiteId) {
     }),
   }, `Approve code v${code.version.number} for execution`);
   return h("div", { class: "panel row", style: "justify-content: flex-end" },
-    !code.validation.ok ? h("span", { class: "muted small" }, "All three checks must pass before approval.") : null,
+    !code.validation.ok ? h("span", { class: "muted small" }, "Fix the failed checks to approve") : null,
     approve);
 }

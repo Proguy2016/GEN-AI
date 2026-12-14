@@ -64,7 +64,7 @@ function renderInspection() {
     h("div", { class: "grid-2" },
       h("div", { class: "panel" }, elementsTable(record)),
       h("div", { class: "panel" },
-        h("div", { class: "panel-head" }, h("h3", {}, "Screenshot"), h("span", { class: "muted small" }, "Boxes show selected and hovered elements")),
+        h("div", { class: "panel-head" }, h("h3", {}, "Screenshot")),
         screenshot(record))),
     analysisPanel(record),
   );
@@ -184,10 +184,9 @@ function analysisPanel(record) {
     }),
   }, "Ask the model about selection");
 
-  return h("div", { class: "panel stack" },
-    h("div", { class: "panel-head", style: "margin: 0" },
-      h("h3", {}, "Ask the model about the selected elements"),
-      h("span", { class: "muted small" }, "Only selected elements are sent, marked as untrusted page data")),
+  // Phase 1 feature: folded away so the inspection results stay the focus.
+  return h("details", { class: "panel fold", id: "analysis-panel" },
+    h("summary", {}, h("h3", {}, "Ask the model about the selection")),
     h("div", { class: "grid-2" },
       h("label", { class: "field" }, "Testing goal", goal),
       h("label", { class: "field" }, "Notes", notes)),
@@ -197,6 +196,7 @@ function analysisPanel(record) {
 
 export function renderAnalysis(resp, output = document.getElementById("analysis-output")) {
   const { analysis, telemetry, averages } = resp;
+  output.closest("details")?.setAttribute("open", "");
   const list = (items, render) => items.length ? h("ul", {}, items.map((item) => h("li", {}, render(item)))) : h("p", { class: "muted" }, "None");
   mount(output,
     h("div", { class: "timing" },

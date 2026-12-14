@@ -35,23 +35,29 @@
         <div class="stage-head">
           <div>
             <h2>Inspect a page</h2>
-            <p>A separate browser process opens the page, lists its interactive elements and checks each candidate locator live.</p>
           </div>
         </div>
-        <form class="panel row" id="inspect-form">
-          <label class="field" style="flex: 3 1 360px">Page URL
-            <input id="url-input" type="url" required placeholder="http://127.0.0.1:8001/v1/index.html">
-          </label>
-          <label class="field" style="flex: 1 1 160px">Limit to CSS scope (optional)
-            <input id="scope-input" type="text" placeholder="form">
-          </label>
-          <label class="check" style="align-self: end; min-height: 32px">
-            <input id="visible-only-input" type="checkbox" checked> Visible elements only
-          </label>
-          <button class="primary" id="btn-inspect" type="submit" style="align-self: end" data-busy="Inspecting in the browser…">Inspect page</button>
-          <label class="field" style="flex: 1 1 220px">Or open a saved inspection
-            <select id="history-select"><option value="">Saved inspections</option></select>
-          </label>
+        <form class="panel stack" id="inspect-form">
+          <div class="row">
+            <label class="field" style="flex: 1 1 360px">Page URL
+              <input id="url-input" type="url" required placeholder="http://127.0.0.1:8001/v1/index.html">
+            </label>
+            <button class="primary" id="btn-inspect" type="submit" style="align-self: end" data-busy="Inspecting in the browser…">Inspect page</button>
+          </div>
+          <details class="options">
+            <summary>Scope and saved inspections</summary>
+            <div class="row">
+              <label class="field" style="flex: 1 1 160px">Limit to CSS scope
+                <input id="scope-input" type="text" placeholder="form">
+              </label>
+              <label class="check" style="align-self: end; min-height: 40px">
+                <input id="visible-only-input" type="checkbox" checked> Visible elements only
+              </label>
+              <label class="field" style="flex: 1 1 260px">Open a saved inspection
+                <select id="history-select"><option value="">Saved inspections</option></select>
+              </label>
+            </div>
+          </details>
         </form>
         <div id="inspect-result"></div>
       </section>
@@ -61,7 +67,6 @@
         <div class="stage-head">
           <div>
             <h2>Design test cases</h2>
-            <p>The model drafts cases from the observed elements and your requirements. You edit, answer its questions, and approve.</p>
           </div>
           <div id="design-gate"></div>
         </div>
@@ -73,7 +78,6 @@
         <div class="stage-head">
           <div>
             <h2>Review generated code</h2>
-            <p>Playwright tests in the Page Object Model, rendered from the approved plan. Syntax, safety and every locator are checked before you can approve.</p>
           </div>
           <div id="code-gate"></div>
         </div>
@@ -85,7 +89,6 @@
         <div class="stage-head">
           <div>
             <h2>Run approved tests</h2>
-            <p>Tests run with pytest in an isolated process and a visible browser that can only visit the approved target.</p>
           </div>
         </div>
         <div id="run-body"></div>
@@ -96,7 +99,6 @@
         <div class="stage-head">
           <div>
             <h2>Rescan and repair</h2>
-            <p>Rescan the page after it changes. Elements the tests depend on are compared with what was stored; repairs need your approval.</p>
           </div>
         </div>
         <div id="maintain-body"></div>
@@ -107,7 +109,6 @@
         <div class="stage-head">
           <div>
             <h2>Versions</h2>
-            <p>Every plan and code change is kept. Compare any two versions or restore an earlier one as a new version.</p>
           </div>
         </div>
         <div id="history-body"></div>
@@ -118,7 +119,6 @@
         <div class="stage-head">
           <div>
             <h2>Model usage and timing</h2>
-            <p>Tokens and response time of every model call, kept apart from browser and test execution time.</p>
           </div>
           <div class="row">
             <a class="button" href="/api/telemetry/export" download>Export usage evidence</a>

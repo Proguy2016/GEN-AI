@@ -13,6 +13,7 @@ const BASES = ["requirement", "tester", "observed", "assumption"];
 let draft = null;        // the tester's working copy of the plan
 let draftVersion = null; // which server version the draft started from
 let dirty = false;
+const openCases = new Set(); // case ids the tester expanded
 
 export function renderDesign() {
   const body = document.getElementById("design-body");
@@ -27,6 +28,7 @@ export function renderDesign() {
     draft = structuredClone(plan.plan);
     draftVersion = plan.version.number;
     dirty = false;
+    openCases.clear();
   }
   mount(gate, versionStamp(plan.version));
   mount(body,
@@ -34,7 +36,7 @@ export function renderDesign() {
     issuesPanel(plan.issues),
     h("div", { class: "stack", id: "cases" }, draft.cases.map((c, i) => caseEditor(c, i))),
     h("div", { class: "row" },
-      h("button", { type: "button", onclick: () => { draft.cases.push(blankCase()); markDirty(); } }, "Add test case")),
+      h("button", { type: "button", onclick: () => { const c = blankCase(); draft.cases.push(c); openCases.add(c.case_id); markDirty(); } }, "Add test case")),
     actionBar(plan),
   );
 }
@@ -79,16 +81,15 @@ function newSuiteForm() {
 
   return h("div", { class: "panel stack" },
     h("h3", {}, "Start a test suite"),
-    h("p", { class: "muted" }, `Grounded in inspection ${inspection.inspection_id} of ${inspection.final_url}. `,
-      state.selected.size ? `${state.selected.size} selected elements are marked as the focus.` : "No elements selected, so the whole inspection is in scope."),
+    h("p", { class: "muted small" }, `From ${inspection.page_title || "the inspected page"}, `,
+      state.selected.size ? `${state.selected.size} selected elements in focus.` : "whole page in scope."),
     h("div", { class: "grid-2" },
       h("div", { class: "stack" },
         h("label", { class: "field" }, "Suite name", name),
         h("label", { class: "field" }, "Testing goal", goal),
         h("label", { class: "field" }, "Notes for the model", notes)),
-      h("label", { class: "field" }, "Requirements (business rules the tests should check)", reqs)),
-    h("div", { class: "row" }, button,
-      h("span", { class: "muted small" }, "Rules you leave out become questions or marked assumptions, never silent guesses.")));
+      h("label", { class: "field" }, "Requirements, one rule per line", reqs)),
+    h("div", { class: "row" }, button));
 }
 
 // ---------- requirements, questions and feedback ----------
@@ -148,7 +149,7 @@ function issuesPanel(issues) {
   const errors = issues.filter((i) => i.severity === "error");
   const warnings = issues.filter((i) => i.severity === "warning");
   if (!issues.length) {
-    return h("div", { class: "notice ok" }, "Grounding audit passed: every step and expected result uses an observed element with a unique locator, and every cited requirement exists.");
+    return h("p", { class: "audit-ok", title: "Every step and expected result uses an observed element with a unique locator, and every cited requirement exists." }, "Grounding check passed");
   }
   return h("div", { class: `notice ${errors.length ? "error" : "warn"}` },
     h("b", {}, `Grounding audit: ${errors.length} error${errors.length === 1 ? "" : "s"}, ${warnings.length} warning${warnings.length === 1 ? "" : "s"}`),
@@ -203,13 +204,22 @@ function caseEditor(c, index) {
     h("td", {}, selectOf(BASES, exp.basis, update((t) => { exp.basis = t.value; }))),
     h("td", {}, h("button", { type: "button", class: "danger-ghost", "aria-label": "Remove expected result", onclick: () => { c.expectations.splice(i, 1); markDirty(); } }, "Remove")))));
 
-  return h("article", { class: "case" },
-    h("div", { class: "case-head" },
+  const counts = `${c.steps.length} step${c.steps.length === 1 ? "" : "s"}, ${c.expectations.length} check${c.expectations.length === 1 ? "" : "s"}`;
+  const open = openCases.has(c.case_id) || issues.length > 0;
+  return h("details", {
+    class: "case", open,
+    ontoggle: (event) => { if (event.target.open) openCases.add(c.case_id); else openCases.delete(c.case_id); },
+  },
+    h("summary", { class: "case-head" },
       h("span", { class: "case-id" }, c.case_id),
-      h("input", { type: "text", value: c.title, "aria-label": "Case title", oninput: update((t) => { c.title = t.value; }) }),
-      h("button", { type: "button", class: "danger-ghost", onclick: () => { draft.cases.splice(index, 1); markDirty(); } }, "Delete case")),
+      h("span", { class: "case-title" }, c.title || "Untitled case"),
+      h("span", { class: "case-meta" }, counts, c.requirement_refs.length ? `, checks ${c.requirement_refs.join(", ")}` : ""),
+      issues.length ? chip(`${issues.length} issue${issues.length === 1 ? "" : "s"}`, issues.some((i) => i.severity === "error") ? "fail" : "warn") : null),
     h("div", { class: "case-body" },
-      h("input", { type: "text", value: c.objective, placeholder: "Objective: what this case proves", "aria-label": "Objective", oninput: update((t) => { c.objective = t.value; }) }),
+      h("div", { class: "row" },
+        h("label", { class: "field", style: "flex: 1 1 300px" }, "Title", h("input", { type: "text", value: c.title, oninput: update((t) => { c.title = t.value; }) })),
+        h("button", { type: "button", class: "danger-ghost", style: "align-self: end", onclick: () => { draft.cases.splice(index, 1); markDirty(); } }, "Delete case")),
+      h("label", { class: "field" }, "Objective", h("input", { type: "text", value: c.objective, placeholder: "What this case proves", oninput: update((t) => { c.objective = t.value; }) })),
       h("div", { class: "refs" }, h("span", { class: "muted small" }, "Checks requirements"),
         reqIds.length ? reqIds.map((rid) => h("label", { class: "check" },
           h("input", { type: "checkbox", checked: c.requirement_refs.includes(rid),
@@ -241,7 +251,7 @@ function actionBar(plan) {
       setSuite(await api("PUT", `/api/suites/${suiteId}/plan`, { plan: draft, note: "Tester edit" }));
       toast("Edits saved as a new plan version.");
     }),
-  }, "Save my edits as a new version");
+  }, "Save edits");
   const discard = h("button", { type: "button", class: "ghost", onclick: () => { draftVersion = null; renderDesign(); } }, "Discard edits");
 
   const approve = h("button", {
@@ -259,7 +269,6 @@ function actionBar(plan) {
   return h("div", { class: "panel row", style: "justify-content: space-between" },
     h("div", { class: "row" }, save, discard),
     h("div", { class: "row" },
-      errors ? h("span", { class: "muted small" }, "Fix the audit errors to enable approval") : null,
-      plan.version.approved_at ? h("span", { class: "muted small" }, "This version is approved. Any edit creates a new version that needs approval again.") : null,
+      errors ? h("span", { class: "muted small" }, "Fix the issues to approve") : null,
       approve));
 }

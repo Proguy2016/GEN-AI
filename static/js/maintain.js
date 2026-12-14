@@ -16,7 +16,11 @@ const STATUS_CHIP = {
 let decisions = {};       // old element id -> chosen new element id
 let decisionsReport = null;
 let affectedAfterRepair = null;
-let rescanUrl = "";      // keeps the URL the tester typed, e.g. the modified site
+let rescanUrl = "";
+
+// Plain names for the attributes compared between the old and new element.
+const FIELD_NAMES = { html_id: "id", visible_text: "text", accessible_label: "label", placeholder: "placeholder",
+  element_name: "name", tag: "tag", role: "role", input_type: "type", href: "link target" };      // keeps the URL the tester typed, e.g. the modified site
 
 export function renderMaintain() {
   const body = document.getElementById("maintain-body");
@@ -51,7 +55,6 @@ function rescanForm(suite) {
   }, "Rescan page");
   return h("div", { class: "panel stack" },
     h("h3", {}, "Rescan"),
-    h("p", { class: "muted small" }, `Compares against inspection ${suite.plan.version.inspection_id}, which plan v${suite.plan.version.number} is grounded in. Change the URL if the modified site lives at a different address.`),
     h("div", { class: "row" }, h("div", { style: "flex: 1 1 420px" }, url), button,
       !approved ? h("span", { class: "muted small" }, icons.lock(), " Needs an approved plan") : null));
 }
@@ -75,52 +78,54 @@ function reportView(report) {
   }, "Approve repair");
 
   return h("div", { class: "stack" },
-    h("div", { class: "panel row", style: "justify-content: space-between" },
-      h("div", { class: "row" },
-        h("h3", {}, "Change report"),
-        Object.entries(counts).map(([status, n]) => chip(`${n} ${STATUS_CHIP[status][0]}`, STATUS_CHIP[status][1]))),
-      h("span", { class: "muted small mono" }, `${report.old_inspection_id} to ${report.new_inspection_id}, ${formatTime(report.created_at)}`)),
+    h("div", { class: "row" },
+      h("h3", {}, "What changed"),
+      Object.entries(counts).map(([status, n]) => chip(`${n} ${STATUS_CHIP[status][0]}`, STATUS_CHIP[status][1]))),
     report.changes.map((change) => changeCard(change, report)),
-    report.new_elements.length ? h("p", { class: "muted small" }, `Also on the new page but not used by any test: ${report.new_elements.join(", ")}`) : null,
     h("div", { class: "panel row", style: "justify-content: flex-end" },
-      report.applied_at ? h("span", { class: "stamp" }, icons.check(), `Repair applied ${formatTime(report.applied_at)}`) : null,
-      nothingToDo ? h("span", { class: "muted small" }, "Every locator still works; nothing to repair.") : null,
-      missing.length ? h("span", { class: "muted small" }, `Choose a match for ${missing.map((c) => c.old_element_id).join(", ")} first.`) : null,
-      report.applied_at ? null : apply));
+      report.applied_at
+        ? h("span", { class: "stamp" }, icons.check(), `Repair applied ${formatTime(report.applied_at)}`)
+        : [
+            nothingToDo ? h("span", { class: "muted small" }, "Every element was found; nothing to repair.") : null,
+            missing.length ? h("span", { class: "muted small" }, `Pick a match for ${missing.map((c) => c.old_summary).join(", ")} first.`) : null,
+            apply,
+          ]));
 }
 
 function changeCard(change, report) {
   const [label, kind] = STATUS_CHIP[change.status];
   const chooser = change.status !== "unchanged" && !report.applied_at;
   const current = decisions[change.old_element_id] || change.proposed_element_id;
+  const chosen = change.candidates.find((c) => c.element_id === current);
 
   const rows = change.candidates.map((cand) => h("tr", {},
     chooser ? h("td", {}, h("input", {
       type: "radio", name: `pick-${change.old_element_id}`, value: cand.element_id,
-      checked: current === cand.element_id, "aria-label": `Use ${cand.element_id}`,
+      checked: current === cand.element_id, "aria-label": `Use ${cand.summary}`,
       onchange: () => { decisions[change.old_element_id] = cand.element_id; renderMaintain(); },
     })) : null,
-    h("td", {}, h("div", { class: "mono" }, cand.element_id), h("div", { class: "sub" }, cand.summary)),
-    h("td", { class: "num" }, cand.score.toFixed(2)),
-    h("td", { class: "locator" }, cand.locator ? cand.locator.expression : "none",
-      cand.locator ? h("div", {}, chip(cand.locator.is_unique ? "unique" : `${cand.locator.match_count} matches`, cand.locator.is_unique ? "pass" : "warn")) : null),
+    h("td", {}, cand.summary, h("div", { class: "sub" },
+      !cand.locator ? "cannot be located" : cand.locator.is_unique ? "found uniquely" : `${cand.locator.match_count} matches on the page`)),
+    h("td", { class: "num" }, `${Math.round(cand.score * 100)}%`),
     h("td", {}, cand.changes.length
       ? h("table", { class: "evidence" }, h("tbody", {}, cand.changes.map((d) => h("tr", {},
-          h("td", { class: "muted" }, d.field), h("td", { class: "old" }, d.old || "(empty)"), h("td", { class: "new" }, d.new || "(empty)")))))
-      : h("span", { class: "muted small" }, "identical"))));
+          h("td", { class: "muted" }, FIELD_NAMES[d.field] || d.field), h("td", { class: "old" }, d.old || "(empty)"), h("td", { class: "new" }, d.new || "(empty)")))))
+      : h("span", { class: "muted small" }, "nothing"))));
 
-  return h("article", { class: "change" },
-    h("div", { class: "change-head" },
-      h("div", {}, h("b", { class: "mono" }, change.old_element_id), " ", change.old_summary,
-        h("div", { class: "locator muted" }, change.old_locator)),
-      h("div", { class: "row" },
+  return h("details", { class: "change", open: change.status !== "unchanged" },
+    h("summary", { class: "change-head" },
+      h("span", { class: "change-what" }, h("b", {}, change.old_summary)),
+      h("span", { class: "row" },
         change.affected_cases.length ? h("span", { class: "muted small" }, `Used by ${change.affected_cases.join(", ")}`) : null,
         chip(label, kind))),
     h("div", { class: "change-body" },
-      h("p", { class: "small" }, change.explanation),
-      change.candidates.length ? h("div", { class: "table-wrap" }, h("table", {},
-        h("thead", {}, h("tr", {}, chooser ? h("th", {}, "Use") : null, h("th", {}, "Candidate on new page"), h("th", { class: "num" }, "Score"), h("th", {}, "Its locator"), h("th", {}, "Evidence (old to new)"))),
-        h("tbody", {}, rows))) : null));
+      h("p", {}, change.explanation),
+      change.status !== "unchanged" && change.candidates.length ? h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, chooser ? h("th", {}, "Use") : null, h("th", {}, "On the new page"), h("th", { class: "num" }, "Match"), h("th", {}, "What changed (old to new)"))),
+        h("tbody", {}, rows))) : null,
+      h("details", {}, h("summary", { class: "small" }, "Locators"),
+        h("div", { class: "locator small", style: "margin-top: 6px" }, "Before: ", change.old_locator || "none"),
+        chosen?.locator ? h("div", { class: "locator small" }, "After: ", chosen.locator.expression) : null)));
 }
 
 function rerunPanel() {
@@ -144,7 +149,7 @@ function rerunPanel() {
     }),
   }, `Approve code v${code.version.number} and rerun ${cases.length} affected test${cases.length === 1 ? "" : "s"}`);
   return h("div", { class: "notice ok row", style: "justify-content: space-between" },
-    h("span", {}, `Repair saved as plan v${suite.plan.version.number} and code v${code.version.number}. Steps and expected results are unchanged; only element references moved. Affected: ${cases.join(", ") || "none"}.`),
+    h("span", { title: "Steps and expected results are unchanged; only element references moved." }, `Repair saved as plan v${suite.plan.version.number} and code v${code.version.number}. Affected: ${cases.join(", ") || "none"}.`),
     h("div", { class: "row" },
       h("button", { type: "button", onclick: () => document.dispatchEvent(new CustomEvent("go-stage", { detail: "code" })) }, "Review code first"),
       cases.length ? button : null));

@@ -80,6 +80,8 @@ body {
 /* Focus ring: enamel blue on the light ground (11:1), amber on the blue rail (5.9:1). */
 :focus-visible { outline: 3px solid var(--line-blue); outline-offset: 2px; }
 .rail :focus-visible { outline-color: var(--amber); }
+/* Headings get focus only so screen readers land on the new stage; they are not controls. */
+h2[tabindex="-1"]:focus { outline: none; }
 code, .mono, pre, textarea.code { font-family: var(--mono); font-size: 13px; }
 h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
 h3 { font-size: 17px; font-weight: 700; color: var(--ink); }
@@ -87,6 +89,7 @@ p { margin: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .hidden { display: none !important; }
+.nowrap { white-space: nowrap; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 a { color: var(--line-blue); text-underline-offset: 3px; }
 * { scrollbar-color: var(--rule-strong) transparent; }
@@ -200,7 +203,7 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
   padding-bottom: var(--s5);
   border-bottom: 2px solid var(--rule);
 }
-.stage-head h2 { font-size: 40px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.stage-head h2 { font-size: 32px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
 .stage-head p { color: var(--ink-2); max-width: 70ch; margin-top: var(--s3); font-size: 17px; }
 
 /* ---------- Panels and forms ---------- */
@@ -335,7 +338,11 @@ td .sub { color: var(--muted); font-size: 13px; }
 /* ---------- Design: test cases ---------- */
 
 .case { border: 2px solid var(--rule); border-radius: var(--r); background: var(--surface); }
-.case-head { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r-flush) var(--r-flush) 0 0; }
+/* A case is one line until the tester opens it. */
+.case-head { display: grid; grid-template-columns: 16px 48px minmax(0, 1fr) auto auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-radius: var(--r-flush); cursor: pointer; list-style: none; }
+.case[open] > .case-head { border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r-flush) var(--r-flush) 0 0; }
+.case-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.case-meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .case-body { padding: var(--s4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
 .case-id { font: 700 15px var(--mono); color: var(--line-blue); }
 .case table select, .case table input { width: 100%; min-height: 36px; padding: 4px 8px; font-size: 14px; }
@@ -372,7 +379,7 @@ textarea.code {
 .metric span { font-size: 13px; font-weight: 600; color: var(--muted); }
 .metric b { font-size: 22px; font-weight: 800; }
 /* Duration bars: the length is the test's real duration, on one scale per run. */
-.duration { display: grid; grid-template-columns: 140px 64px; gap: var(--s3); align-items: center; justify-content: end; white-space: nowrap; }
+.duration { display: grid; grid-template-columns: 96px 52px; gap: var(--s3); align-items: center; justify-content: end; white-space: nowrap; }
 .duration .track { display: block; height: 10px; background: var(--rule); border-radius: 2px; overflow: hidden; }
 .duration .bar { display: block; height: 100%; background: var(--line-blue); }
 .duration .bar.passed { background: var(--green); }
@@ -381,7 +388,10 @@ textarea.code {
 /* ---------- Maintenance ---------- */
 
 .change { border: 2px solid var(--rule); border-radius: var(--r); background: var(--surface); }
-.change-head { display: flex; justify-content: space-between; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r-flush) var(--r-flush) 0 0; }
+.change-head { display: flex; justify-content: space-between; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-radius: var(--r-flush); cursor: pointer; list-style: none; }
+.change[open] > .change-head { border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r-flush) var(--r-flush) 0 0; }
+.change-what { flex: 1; min-width: 0; }
+.change-what .locator { display: block; }
 .change-body { padding: var(--s4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
 .evidence td { font-size: 14px; }
 .evidence .old { color: var(--red-ink); text-decoration: line-through; text-decoration-color: rgba(163, 39, 28, 0.5); }
@@ -426,6 +436,19 @@ textarea.code {
 }
 
 details > summary { cursor: pointer; font-weight: 600; color: var(--line-blue); }
+/* Folded sections: a chevron that turns when open, in place of the browser's marker. */
+.case-head::-webkit-details-marker, .change-head::-webkit-details-marker, .fold > summary::-webkit-details-marker { display: none; }
+.case-head::before, .change-head::before, .fold > summary::before {
+  content: ""; flex: none; width: 7px; height: 7px; margin-right: 2px;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  rotate: -45deg; transition: rotate 150ms ease-out;
+}
+.case[open] > .case-head::before, .change[open] > .change-head::before, .fold[open] > summary::before { rotate: 45deg; }
+.fold > summary { display: flex; align-items: center; gap: var(--s3); list-style: none; color: var(--ink); }
+.fold > :not(summary) { margin-top: var(--s4); }
+.options > summary { font-size: 13px; }
+.options[open] > summary { margin-bottom: var(--s3); }
+.audit-ok { color: var(--green-ink); font-weight: 600; }
 
 /* Medium screens: same vertical line, narrower rail, one-column panels. */
 @media (max-width: 1100px) {
