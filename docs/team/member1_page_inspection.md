@@ -24,11 +24,11 @@ How to read this guide:
 | 4 | Screenshots of the page | Lab 6 BDD (screenshot on failure), Lab 8 (`screenshot` tool) | `inspect_worker.py` lines 458-461 |
 | 5 | Running JavaScript inside the page to read it (`page.evaluate`) | Lab 8 (`get_page_content` tool) | `inspect_worker.py` lines 26-214, 416-423 |
 | 6 | Keeping secrets in `.env`, never in code; least privilege | Lab 3 ("How to deal with keys") | `config.py`, `security.py` lines 15-91 |
-| 7 | Configuration through environment variables | Lab 6 BDD (Jenkins `BEHAVE_TAGS`), Lab 4 (Postman environments) | `config.py` lines 60-81 |
+| 7 | Configuration through environment variables | Lab 6 BDD (Jenkins `BEHAVE_TAGS`), Lab 4 (Postman environments) | `config.py` lines 66-88 |
 | 8 | Anatomy of a URL: scheme, host, path, query | Lab 4 (API Testing) | `security.py` lines 45-65, `inspect_worker.py` 253-259, 395-408 |
 | 9 | REST APIs: GET and POST, JSON bodies, status codes 400/404/502 | Lab 4 | `main.py` lines 157-211 |
 | 10 | Data validation with Pydantic models and `Field(...)` | Lab 8 (`LLMConfig`) | `schemas.py` lines 13-97 |
-| 11 | Running another program with `subprocess.run` (capture output, timeout, `sys.executable`) | Lab 8 (`run_python_file` tool), Lab 6 BDD (custom runner) | `runner_bridge.py` lines 37-109 |
+| 11 | Running another program with `subprocess.run` (capture output, timeout, `sys.executable`) | Lab 8 (`run_python_file` tool), Lab 6 BDD (custom runner) | `runner_bridge.py` lines 94-152 |
 | 12 | Grounding, and checking the model only cites things that exist | Lab 6 RAG (citation audit) | `security.py` lines 94-166 |
 | 13 | Unit tests vs integration tests | Lab 3 | how your part is tested (section 3) |
 
@@ -169,6 +169,8 @@ We return **502 Bad Gateway** when the browser process fails, because our server
 
 The worker file deliberately does not import anything from `app/`. It cannot reach the database, the settings or the key even by accident.
 
+**Not yours: the OS sandbox.** The actual `subprocess.run` call lives in a shared helper, `_run_worker`, which also locks the child process in a Windows sandbox (it may write only to its run folder and cannot read `.env` or the database). That is a separate part with its own guide, `sandbox_os_isolation.pdf`. For your part it is enough to know that `run_isolated_inspection` prepares the folder and the job note, then hands them to `_run_worker`.
+
 ### 2.12 Grounding and citation checks (Lab 6 RAG)
 
 **What the lab taught.** Lab 6 (RAG) taught that a model invents facts when it lacks context, so we *ground* it: we put the real source text into the prompt and require every generated test to cite a rule ID (such as `BR-102`). `audit_citations` then checked that every cited ID was really among the retrieved chunks. The key lesson: a valid citation proves the rule was in context, not that the test is right.
@@ -201,6 +203,7 @@ The worker file deliberately does not import anything from `app/`. It cannot rea
 
 - Asking the model anything (Member 2).
 - Writing or running tests (Member 3). Member 3 owns the second half of `runner_bridge.py`.
+- The OS sandbox (a separate part, see `sandbox_os_isolation.pdf`): `app/os_sandbox.py`, `runner/sandbox_launcher.py` and the shared helper `_run_worker` / `read_sandbox_status` in `runner_bridge.py` lines 43-91.
 - Saving inspections to the database and comparing two inspections (Member 4). You call `storage.save_inspection`; Member 4 wrote it.
 
 **Hard limits of the design** (say these if asked):
@@ -235,7 +238,11 @@ Files are printed in the order the data flows. Line numbers are the real ones in
 
 ### 4.4 Starting the browser process: `app/runner_bridge.py` (inspection part)
 
-@@code app/runner_bridge.py 1-109@@
+Lines 43-91 (the shared sandbox helper) are left out; they belong to the separate sandbox guide.
+
+@@code app/runner_bridge.py 1-40@@
+
+@@code app/runner_bridge.py 94-152@@
 
 ### 4.5 The browser worker: `runner/inspect_worker.py`
 
@@ -276,16 +283,17 @@ The walkthrough follows the same order as section 4. "L12" means line 12 of the 
 | L24 | `allowed_hosts: tuple[str, ...]`: a tuple (an unchangeable list) of host names, any length. Empty means "only the host you inspect". |
 | L25-26 | Time limits in seconds: one inspection, and one test run. |
 | L27-29 | Browser speeds in milliseconds: `browser_slowmo_ms` slows each inspection action (Lab 3's `--slowmo`), `browser_hold_ms` keeps the window open a moment at the end so the tester can see it, `test_slowmo_ms` slows test runs. |
-| L30-33 | Where data lives: the `storage` folder, the inspection runs folder, the test runs folder and the SQLite database file. |
-| L35-36 | `llm_config()`: a *method* (a function belonging to the class). It returns the `LLMConfig` Member 2's client needs: the provider and the model. |
-| L38-39 | `api_key_configured()`: true only if a key exists **and** it is not the placeholder text from `.env.example`. `bool(x)` turns empty text into `False`. |
-| L41-57 | `public_config()`: a dictionary of safe settings for the browser and for exported evidence. Note what is *missing*: the key itself. Only `api_key_configured` (true or false) is shared. L52 describes the isolation so a grader can see it. L53-56 record the operating system and Python version. |
-| L60-61 | `load_settings()`: the function the rest of the app calls to get a `Settings` object. |
-| L62 | Reads `.env` into the environment. `override=True` means a value in `.env` wins over an older value already in the environment, so editing `.env` takes effect. |
-| L64 | Reads `ALLOWED_HOSTS` (for example `127.0.0.1,localhost`), empty by default, and strips spaces. |
-| L65 | Splits that text on commas, trims and lower-cases each host, drops empty pieces (`if h.strip()` skips a trailing comma), and makes a tuple. |
-| L66 | The storage folder is `<project>/storage`. |
-| L68-81 | Builds and returns the `Settings`. Each `os.getenv("NAME", "default")` reads a value or falls back to a default (the Lab 6 BDD pattern). `int(...)` turns text into a number. L70's `or DEFAULT_MODEL` also catches `LLM_MODEL=` set to nothing. L78-80 build the three paths inside `storage`. |
+| L30 | `runner_sandbox`: whether the OS sandbox is on. It belongs to the separate sandbox part; you only need to know it exists. |
+| L31-34 | Where data lives: the `storage` folder, the inspection runs folder, the test runs folder and the SQLite database file. |
+| L36-37 | `llm_config()`: a *method* (a function belonging to the class). It returns the `LLMConfig` Member 2's client needs: the provider and the model. |
+| L39-40 | `api_key_configured()`: true only if a key exists **and** it is not the placeholder text from `.env.example`. `bool(x)` turns empty text into `False`. |
+| L42-63 | `public_config()`: a dictionary of safe settings for the browser and for exported evidence. Note what is *missing*: the key itself. Only `api_key_configured` (true or false) is shared. L53-58 describe the isolation (including whether the sandbox is on) so a grader can see it. L59-62 record the operating system and Python version. |
+| L66-67 | `load_settings()`: the function the rest of the app calls to get a `Settings` object. |
+| L68 | Reads `.env` into the environment. `override=True` means a value in `.env` wins over an older value already in the environment, so editing `.env` takes effect. |
+| L70 | Reads `ALLOWED_HOSTS` (for example `127.0.0.1,localhost`), empty by default, and strips spaces. |
+| L71 | Splits that text on commas, trims and lower-cases each host, drops empty pieces (`if h.strip()` skips a trailing comma), and makes a tuple. |
+| L72 | The storage folder is `<project>/storage`. |
+| L74-88 | Builds and returns the `Settings`. Each `os.getenv("NAME", "default")` reads a value or falls back to a default (the Lab 6 BDD pattern). `int(...)` turns text into a number. L76's `or DEFAULT_MODEL` also catches `LLM_MODEL=` set to nothing. L83 reads the sandbox switch (on unless `RUNNER_SANDBOX=0`). L84-87 build the paths inside `storage`. |
 
 ### 5.2 `app/security.py`
 
@@ -316,7 +324,7 @@ The walkthrough follows the same order as section 4. "L12" means line 12 of the 
 | L89-90 | Force UTF-8 so page text in any language survives the trip through stdout. |
 | L91 | Return the clean environment. |
 | L94-98 | `_clip(text, limit)`: the leading `_` means "for use inside this file". It squashes runs of whitespace into single spaces (`" ".join(text.split())`) and cuts long text to `limit` characters, ending in `...`. Keeps prompts short and cheap. |
-| L101-106 | `escape_for_prompt`: replaces `<` with the six characters `<` and `>` with `>`. A JSON reader turns them back into `<` and `>`, so the data means the same, but the literal text `</observed_page_data>` can no longer appear and close our block early. |
+| L101-106 | `escape_for_prompt`: replaces `<` with the six characters `\u003c` and `>` with `\u003e`. A JSON reader turns them back into `<` and `>`, so the data means the same, but the literal text `</observed_page_data>` can no longer appear and close our block early. |
 | L109-111 | `wrap_untrusted_page_data(inspection, selected_elements)`: packages the elements the tester selected, for the model. |
 | L113-136 | For each element, a small dictionary with only the useful facts, each clipped to a sensible length. L130-134: the recommended locator if there is one (`model_dump()` turns a Pydantic object into a plain dictionary), otherwise `None`. |
 | L138-144 | The payload: where the page came from, where it ended up after redirects, its title, the scope used, the elements. |
@@ -339,35 +347,35 @@ The walkthrough follows the same order as section 4. "L12" means line 12 of the 
 | L10 | `BaseModel` is the Pydantic base class; `Field` adds rules and defaults. |
 | L13-19 | `CandidateLocator`: one tested locator. `strategy` is its kind (`get_by_role`...), `expression` the code text (`page.get_by_role("button", name="Log in", exact=True)`), `match_count` how many elements it found, never negative (`Field(ge=0)`, "greater or equal to 0", Lab 8's validation idea), `is_unique` whether that count is exactly 1. |
 | L22-28 | `BoundingBox`: where the element sits on the full-page screenshot, in pixels from the top-left corner of the *page* (not the window), plus width and height. |
-| L31-50 | `ObservedElement`: everything learned about one element. `element_id` is our label (`el_001`), `tag` the HTML tag (`input`). The rest default to empty text or `False`, so a missing fact is never an error. L48 `bbox: BoundingBox \| None = None`: hidden elements have no box. L49: the chosen locator, or none. L50: `Field(default_factory=list)` gives each element its *own* new empty list (writing `= []` would make every element share one list, a classic Python trap). |
+| L31-50 | `ObservedElement`: everything learned about one element. `element_id` is our label (`el_001`), `tag` the HTML tag (`input`). The rest default to empty text or `False`, so a missing fact is never an error. L48 `bbox: BoundingBox \| None = None`: hidden elements have no box. L49: the chosen locator, or none. L50: `Field(default_factory=list)` gives each element its *own* new empty list. In a plain Python class, `= []` would make every object share one list (a classic trap); Pydantic copies such defaults, but `default_factory` states the intent clearly. |
 | L53-64 | `InspectionRequest`: what the browser sends to start an inspection. `Field(..., min_length=1)`: the `...` means *required*, and it must not be empty. The scope is optional (empty means the whole page) and `visible_only` defaults to true. The `description`s appear in FastAPI's automatic documentation at `/docs`. |
 | L67-78 | `InspectionSummary`: a light version for the "saved inspections" list, without the element details. |
 | L81-96 | `InspectionRecord`: the full saved inspection: id, the URL asked for, the final URL after redirects, page title, the options used, when (`created_at`, ISO-format text), how long the browser took, the screenshot size and path, how many elements matched before the 100 cap, and the elements. |
 
-### 5.4 `app/runner_bridge.py`, lines 1-109
+### 5.4 `app/runner_bridge.py`, lines 1-40 and 94-152
 
-<div class="eli5">This is the window you pass the doorbell through. It packs the job into a note (JSON), hands it to the worker outside, waits with a stopwatch, and unpacks the answer.</div>
+<div class="eli5">This is the window you pass the doorbell through. It packs the job into a note (JSON), hands it to the front desk that sends the worker out, and unpacks the answer.</div>
 
 | Lines | What they do |
 |---|---|
-| L1-8 | Docstring: the web server never drives a browser itself. Both workers (yours for inspection, Member 3's for tests) get `shell=False`, no secrets, their own folder and a time limit. |
-| L12-19 | Imports: `json`, `re`, `shutil` (copying files, Member 3), `subprocess` (starting programs), `sys` (for `sys.executable`), `uuid` (random ids), `datetime`/`timezone` (timestamps), `Path`. |
-| L21-23 | From our app: the project root and `Settings`, the inspection data shapes, the two security helpers. |
-| L26 | `WORKER_SCRIPT`: the full path of your worker file. |
-| L27-30 | Member 3's constants for test runs (explained in their guide). |
-| L33-34 | `RunnerExecutionError`: our error for "the browser process failed or ran out of time". `main.py` turns it into a 502. |
-| L37-43 | `run_isolated_inspection(url, scope_selector, visible_only, settings)` returns an `InspectionRecord`. |
-| L44 | Validate the URL first; a bad URL raises `SecurityValidationError` and nothing starts. |
-| L45 | A new id: `insp_` plus the first 12 hex characters of a random UUID (a 128-bit random number), for example `insp_cc286e951de3`. Random ids cannot be guessed, and in practice never collide. |
-| L46-48 | Make the run folder `storage/runs/<id>/` (`parents=True` creates missing parent folders, `exist_ok=True` does not complain if it exists), and choose the screenshot path inside it. |
-| L50-58 | The job note: URL, scope (trimmed), visible-only, where to save the screenshot, the allow-list, the two speeds. |
-| L60-71 | Start the worker. `[sys.executable, str(WORKER_SCRIPT)]` is the command as a *list*, so no shell parses it. `input=` sends the JSON note on stdin; `cwd=` runs it inside the run folder; `env=` gives it the secret-free environment; `capture_output=True` collects what it prints; `text=True, encoding="utf-8"` gives text, not bytes; `timeout=` kills it if it takes too long. |
-| L72-75 | If the time limit passes, raise our error with a clear message. `from exc` keeps the original error attached for debugging. |
-| L77-79 | A non-zero *return code* means the worker crashed (Python itself failed). Report its error output, or its normal output, or a fallback. |
-| L81-86 | Read the worker's printed JSON. If it is not valid JSON, show its first 300 characters. |
-| L88-89 | The worker reports its own handled failures as `{"ok": false, "error": "..."}`; turn that into our error. |
-| L91-93 | Turn each raw element dictionary into an `ObservedElement`. `model_validate` checks every field, so a malformed element is caught here, not later. |
-| L95-109 | Build and return the `InspectionRecord`. `.get(key, default)` reads a value or falls back. `created_at` is the current UTC time as text. L106 stores the screenshot path relative to the project, so the database does not depend on the drive letter. |
+| L1-11 | Docstring: the web server never drives a browser itself. Both workers (yours for inspection, Member 3's for tests) get `shell=False`, no secrets, their own folder and a time limit, and both start inside the OS sandbox (the separate sandbox part). |
+| L15-22 | Imports: `json`, `re`, `shutil` (copying files, Member 3), `subprocess` (starting programs), `sys` (for `sys.executable`), `uuid` (random ids), `datetime`/`timezone` (timestamps), `Path`. |
+| L24 | The sandbox module (separate part). |
+| L25-27 | From our app: the project root and `Settings`, the inspection data shapes, the two security helpers. |
+| L30 | `WORKER_SCRIPT`: the full path of your worker file. |
+| L31-36 | Member 3's constants for test runs, and the sandbox's two paths (explained in their own guides). |
+| L39-40 | `RunnerExecutionError`: our error for "the browser process failed or ran out of time". `main.py` turns it into a 502. |
+| L94-100 | `run_isolated_inspection(url, scope_selector, visible_only, settings)` returns an `InspectionRecord`. |
+| L101 | Validate the URL first; a bad URL raises `SecurityValidationError` and nothing starts. |
+| L102 | A new id: `insp_` plus the first 12 hex characters of a random UUID (a 128-bit random number), for example `insp_cc286e951de3`. Random ids cannot be guessed, and in practice never collide. |
+| L103-105 | Make the run folder `storage/runs/<id>/` (`parents=True` creates missing parent folders, `exist_ok=True` does not complain if it exists), and choose the screenshot path inside it. |
+| L107-115 | The job note: URL, scope (trimmed), visible-only, where to save the screenshot, the allow-list, the two speeds. |
+| L117-118 | Hand the worker, the note, the folder and the time limit to `_run_worker`. It starts the worker as a separate program the Lab 8 way (`sys.executable`, the note on stdin, `cwd` set to the run folder, the secret-free environment, captured UTF-8 output, no shell, `timeout=`), inside the sandbox. A timeout or a sandbox problem raises `RunnerExecutionError`. |
+| L120-122 | A non-zero *return code* means the worker crashed (Python itself failed). Report its error output, or its normal output, or a fallback. |
+| L124-129 | Read the worker's printed JSON. If it is not valid JSON, show its first 300 characters. |
+| L131-132 | The worker reports its own handled failures as `{"ok": false, "error": "..."}`; turn that into our error. |
+| L134-136 | Turn each raw element dictionary into an `ObservedElement`. `model_validate` checks every field, so a malformed element is caught here, not later. |
+| L138-152 | Build and return the `InspectionRecord`. `.get(key, default)` reads a value or falls back. `created_at` is the current UTC time as text. L149 stores the screenshot path relative to the project, so the database does not depend on the drive letter. |
 
 ### 5.5 `runner/inspect_worker.py`
 

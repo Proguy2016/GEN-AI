@@ -11,6 +11,7 @@ Each member has a full guide (PDF and Markdown) in this folder, explaining the l
 | 2 | **AI test design** | `app/llm/` (config, base, Gemini client), `prompts/*.txt`, `app/assistant.py`, `app/plans.py`, `app/schemas.py` 99-143, analysis and plan routes (Gate 1) in `app/main.py` | [member2_ai_test_design.pdf](member2_ai_test_design.pdf) |
 | 3 | **Code and execution** | `app/code_generator.py`, `app/code_validator.py`, `app/runner_bridge.py` (pytest half), `runner/pytest_worker.py`, `runner/test_support/conftest.py`, `app/schemas.py` 222-246, code and run routes (Gate 2) in `app/main.py` | [member3_code_and_execution.pdf](member3_code_and_execution.pdf) |
 | 4 | **Maintenance and tracking** | `app/maintenance.py`, `app/versioning.py`, `app/storage.py`, `app/schemas.py` 145-221 and 249-285, rescan, repair (Gate 3), versions and telemetry routes in `app/main.py` | [member4_maintenance_and_tracking.pdf](member4_maintenance_and_tracking.pdf) |
+| - | **Separate part: OS sandbox** (not in any member's workload) | `app/os_sandbox.py`, `runner/sandbox_launcher.py`, `app/runner_bridge.py` 43-91 (`_run_worker`, `read_sandbox_status`), the `runner_sandbox` setting in `app/config.py`, `tests/test_os_sandbox.py` | [sandbox_os_isolation.pdf](sandbox_os_isolation.pdf) |
 
 ## How they connect
 
@@ -19,6 +20,10 @@ Member 1: inspect the page  ->  Member 2: design the test plan (Gate 1: tester a
    ->  Member 3: generate code, validate it (Gate 2: tester approves), run it
    ->  Member 4: store everything; when the page changes, rescan, compare and repair (Gate 3: tester approves)
 ```
+
+## The separate part: OS sandbox
+
+Added after the split to meet the brief's "restricted runner process or container with controlled filesystem access". Both Member 1's inspections and Member 3's test runs start their worker through it, but neither has to explain it: it has its own guide. Whoever has room (Member 2 has the lightest load) or the team together can present it. About 370 lines including its tests; the Windows calls through `ctypes` are unfamiliar, but the guide explains every line from zero.
 
 ## Difficulty, hardest first
 

@@ -154,7 +154,7 @@ Our layout is the normal pytest-playwright layout:
 
 - **Code generation** (`app/code_generator.py`): plan to Page Object Model code.
 - **Code validation** (`app/code_validator.py`): syntax, safety, locator and structure checks.
-- **Execution**: starting the run (`app/runner_bridge.py`, second half), the custom runner (`runner/pytest_worker.py`), and the runner's own `conftest.py`.
+- **Execution**: starting the run (`app/runner_bridge.py`, second half), the custom runner (`runner/pytest_worker.py`), and the runner's own `conftest.py`. The OS sandbox your runs go through is a separate part (`sandbox_os_isolation.pdf`), not yours.
 - **The result shapes** in `schemas.py` (`TestResult`, `TestRunRecord`).
 - **The routes** for generating, editing and approving code (Gate 2), running tests, and fetching run screenshots.
 
@@ -201,11 +201,11 @@ This is real output of `generate_code` for the sample login page and two-case pl
 
 @@code app/code_validator.py@@
 
-### 4.4 Starting a run: `app/runner_bridge.py` (lines 1-35 and 112-175)
+### 4.4 Starting a run: `app/runner_bridge.py` (lines 1-40 and 155-207)
 
-@@code app/runner_bridge.py 1-35@@
+@@code app/runner_bridge.py 1-40@@
 
-@@code app/runner_bridge.py 112-175@@
+@@code app/runner_bridge.py 155-207@@
 
 ### 4.5 The custom runner: `runner/pytest_worker.py`
 
@@ -377,29 +377,29 @@ Reading the example from top to bottom: the page object's comment lines (`# el_0
 | L232-235 | Record the check either way, so the UI can show every locator with its status. |
 | L237-239 | `ok` is true only if all four error lists are empty. Return the report. |
 
-### 5.4 `app/runner_bridge.py`, lines 1-35 and 112-175
+### 5.4 `app/runner_bridge.py`, lines 1-40 and 155-207
 
-Lines 1-35 (the imports, `WORKER_SCRIPT` and `RunnerExecutionError`) are explained in Member 1's guide, section 5.4. Your lines:
+Lines 1-40 (the imports, `WORKER_SCRIPT` and `RunnerExecutionError`) are explained in Member 1's guide, section 5.4. Lines 43-91 (`_run_worker` and `read_sandbox_status`, which start every worker inside the Windows OS sandbox) are a separate part with its own guide, `sandbox_os_isolation.pdf`. Your lines:
 
 | Lines | What they do |
 |---|---|
-| L27 | `TEST_WORKER_SCRIPT`: the path of `runner/pytest_worker.py`. |
-| L28 | `RUNNER_CONFTEST`: the path of the runner's own `conftest.py`. |
-| L29 | `TEST_NAME_RE`: a valid test name is `test_` + 1-120 lower-case letters, digits or `_`. |
-| L30 | `GENERATED_FILE_RE`: the same file-name rule as the validator (5.3, L22). |
-| L112-121 | `run_isolated_tests(run_id, files, selected_tests, allowed_hosts, settings)`: write the approved code into a fresh folder, run pytest, return the worker's results. |
-| L123-126 | The run folder `storage/test_runs/<run_id>/`. If it already exists, stop: a run must never write over another. |
-| L128-134 | Write each generated file. The file-name rule is checked **again** here (defence in depth: even if something slipped past the validator, nothing is written outside `pages/` and `tests/`). `target.parent.mkdir(...)` creates `pages/` and `tests/` as needed. |
-| L135 | Make sure `pages/__init__.py` exists, so `from pages... import ...` works. `touch()` creates an empty file. |
-| L137-139 | Copy the runner's own `conftest.py` in. Generated code is not allowed to have one (5.3, L22), so this is the only one. |
-| L140 | Write `pytest.ini` with `testpaths = tests`. Its presence makes this folder pytest's root, so pytest looks nowhere else (2.9). |
-| L141-143 | Write `runner_config.json` with the allowed hosts, which the conftest reads for its guard. |
-| L145-147 | Check every selected test name against the pattern before it goes into a `-k` expression. |
-| L148-152 | The job note for the worker: which tests, a visible browser (the brief asks for it), and the slow-mo setting. |
-| L154-165 | Start the worker exactly as for inspections (Member 1's guide, 5.4): `sys.executable`, JSON on stdin, `cwd` set to the run folder, the secret-free environment, captured output, UTF-8, no shell, a time limit. |
-| L166-167 | Timeout: raise `RunnerExecutionError` with a clear message. |
-| L169-172 | The worker always writes `result.json` when it finishes. If it is missing, the worker crashed before that, so report the last 1,500 characters of its output. |
-| L173-175 | Read the result, attach the last 6,000 characters of pytest's log (shown under "Runner output" in the UI), and return it. |
+| L31 | `TEST_WORKER_SCRIPT`: the path of `runner/pytest_worker.py`. |
+| L34 | `RUNNER_CONFTEST`: the path of the runner's own `conftest.py`. |
+| L35 | `TEST_NAME_RE`: a valid test name is `test_` + 1-120 lower-case letters, digits or `_`. |
+| L36 | `GENERATED_FILE_RE`: the same file-name rule as the validator (5.3, L22). |
+| L155-165 | `run_isolated_tests(run_id, files, selected_tests, allowed_hosts, settings)`: write the approved code into a fresh folder, run pytest, return the worker's results. |
+| L166-169 | The run folder `storage/test_runs/<run_id>/`. If it already exists, stop: a run must never write over another. |
+| L171-177 | Write each generated file. The file-name rule is checked **again** here (defence in depth: even if something slipped past the validator, nothing is written outside `pages/` and `tests/`). `target.parent.mkdir(...)` creates `pages/` and `tests/` as needed. |
+| L178 | Make sure `pages/__init__.py` exists, so `from pages... import ...` works. `touch()` creates an empty file. |
+| L180-182 | Copy the runner's own `conftest.py` in. Generated code is not allowed to have one (5.3, L22), so this is the only one. |
+| L183 | Write `pytest.ini` with `testpaths = tests`. Its presence makes this folder pytest's root, so pytest looks nowhere else (2.9). |
+| L184-186 | Write `runner_config.json` with the allowed hosts, which the conftest reads for its guard. |
+| L188-190 | Check every selected test name against the pattern before it goes into a `-k` expression. |
+| L191-195 | The job note for the worker: which tests, a visible browser (the brief asks for it), and the slow-mo setting. |
+| L197-198 | Hand the worker, the note, the run folder and the time limit to `_run_worker` (the sandbox part). It starts the worker the Lab 8 way: `sys.executable`, JSON on stdin, `cwd` set to the run folder, the secret-free environment, captured output, UTF-8, no shell, a time limit. A timeout raises `RunnerExecutionError` with a clear message. Because of the sandbox, the tests can write only inside this run folder. |
+| L200-203 | The worker always writes `result.json` when it finishes. If it is missing, the worker crashed before that, so report the last 1,500 characters of its output. |
+| L204-205 | Read the result and attach the last 6,000 characters of pytest's log (shown under "Runner output" in the UI). |
+| L206-207 | Attach what the sandbox reported for this run (`sandbox_status.json`: on, low integrity, the job limits), and return the result. |
 
 ### 5.5 `runner/pytest_worker.py`
 

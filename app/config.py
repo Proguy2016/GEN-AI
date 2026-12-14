@@ -27,6 +27,7 @@ class Settings:
     browser_slowmo_ms: int
     browser_hold_ms: int
     test_slowmo_ms: int
+    runner_sandbox: bool
     storage_dir: Path
     runs_dir: Path
     test_runs_dir: Path
@@ -49,7 +50,12 @@ class Settings:
             "test_timeout_sec": self.test_timeout_sec,
             "browser_slowmo_ms": self.browser_slowmo_ms,
             "test_slowmo_ms": self.test_slowmo_ms,
-            "isolation_mode": "Separate Python process (shell=False, secret-free env, own run folder, timeout)",
+            "isolation_mode": (
+                "Separate Python process (shell=False, secret-free env, own run folder, timeout)"
+                + (" inside a Windows OS sandbox (low integrity level: writes only to its run folder,"
+                   " cannot read .env or storage; Job object: memory and process caps, killed on exit)"
+                   if self.runner_sandbox else "; OS sandbox switched off (RUNNER_SANDBOX=0)")
+            ),
             "runtime_environment": {
                 "os": f"{platform.system()} {platform.release()}",
                 "python_version": platform.python_version(),
@@ -74,6 +80,7 @@ def load_settings() -> Settings:
         browser_slowmo_ms=int(os.getenv("BROWSER_SLOWMO_MS", "0")),
         browser_hold_ms=int(os.getenv("BROWSER_HOLD_MS", "1200")),
         test_slowmo_ms=int(os.getenv("TEST_SLOWMO_MS", "300")),
+        runner_sandbox=os.getenv("RUNNER_SANDBOX", "1").strip() != "0",
         storage_dir=storage_dir,
         runs_dir=storage_dir / "runs",
         test_runs_dir=storage_dir / "test_runs",

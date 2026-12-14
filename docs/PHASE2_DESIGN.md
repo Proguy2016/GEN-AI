@@ -214,14 +214,35 @@ per run. A full demo with feedback and one repair stays under about ten model ca
 - Generated code runs only after Gate 2, only after re-validation, in its own run folder,
   with a timeout, one run at a time.
 
+**Execution sandbox.** Every browser session (inspections, rescans and test runs) runs in a
+child process that is put in a Windows OS sandbox before its first line of worker code
+(`runner/sandbox_launcher.py`, folder labels in `app/os_sandbox.py`):
+
+| Layer | What Windows enforces |
+|---|---|
+| Low integrity level | The process (and pytest, the generated tests, Playwright and every Chromium process it starts) can write only to its own run folder, which is labelled low. Every other folder on the machine is write-protected by default. |
+| "No read up" labels | `.env` and every file under `storage/` (the database, earlier runs' evidence) are labelled so a low-integrity process cannot read, write or run them. When a run ends, its folder gets the same label, so later runs cannot read or change it. |
+| Job object | At most 64 processes and 4 GB of memory; clipboard, desktop switching and system-wide settings are blocked; when the runner ends (normally, by crash or by timeout) Windows kills every process left in the job, so no browser is left running. |
+| Fail closed | The launcher reads the integrity level back and writes `sandbox_status.json`. If the sandbox did not start, the worker does not run and the app rejects the run. |
+
+This sits under the earlier layers: no shell, secret-free environment, timeout, host guard
+in the browser, and the code validator. `tests/test_os_sandbox.py` proves it: a probe
+running in the sandbox can write its own folder but cannot write outside it, read `.env`,
+or read or change an earlier run, while the same probe without the sandbox can. A
+process it starts is killed when it ends. `RUNNER_SANDBOX=0` switches the sandbox off
+(debugging or non-Windows machines only); the UI's isolation text then says so.
+
 ---
 
 ## 7. Limitations
 
-- **The validator is a guard, not a sandbox.** It blocks the dangerous calls we know of
-  in code that a tester could edit. Real isolation would need a container or a separate
-  OS user. Here we rely on the child process, the clean environment, the timeout and the
-  host guard.
+- **The sandbox is Windows-specific and limits writes more than reads.** Low integrity
+  blocks writes everywhere except the run folder, and the labels block reads of our own
+  secrets (`.env`, `storage/`). Other files of the same Windows user that are readable by
+  that user are still readable by the runner, and the network is not restricted beyond the
+  browser's host guard (the code validator separately blocks imports such as `socket`,
+  `os` and `open`). A container or AppContainer would also hide those files; Docker is not
+  available on the target machine, so we chose the Windows mechanism that runs everywhere.
 - **Single page.** A suite targets one page and its elements. Multi-page journeys would
   need one page object per page and navigation steps between them.
 - **Fixed action and assertion vocabulary.** Steps are fill, click, check, uncheck,

@@ -52,6 +52,7 @@ h2 { font-size: 15pt; color: #14325c; border-bottom: 2px solid #d8dfe8; padding-
 h2.first { break-before: auto; }
 h3 { font-size: 12pt; color: #14325c; margin-top: 18px; break-after: avoid; }
 h4 { font-size: 10.5pt; color: #14325c; margin: 14px 0 4px; break-after: avoid; }
+h5 { font-size: 10pt; color: #14325c; margin: 12px 0 4px; break-after: avoid; }
 table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9.5pt; }
 tr { break-inside: avoid; }
 th, td { border: 1px solid #c9d2de; padding: 4px 6px; text-align: left; vertical-align: top; }
@@ -92,6 +93,7 @@ def build(src: Path) -> Path:
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]
-    for src in sorted(HERE.glob("member*.md")):  # the guides; README.md stays Markdown
+    guides = sorted(HERE.glob("member*.md")) + sorted(HERE.glob("sandbox*.md"))
+    for src in guides:  # the guides; README.md stays Markdown
         if not wanted or any(w in src.stem for w in wanted):
             print("built", build(src))

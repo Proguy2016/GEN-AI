@@ -57,12 +57,14 @@ free-tier REST API**.
 │   ├── maintenance.py      # Compare two inspections, propose evidence-backed repairs
 │   ├── versioning.py       # Version text and unified diffs
 │   ├── runner_bridge.py    # Starts the isolated browser processes (shell=False, clean env)
+│   ├── os_sandbox.py       # Windows folder labels for the runner sandbox (.env, storage locked)
 │   ├── security.py         # URL allowlist, id checks, untrusted-data wrapper, clean env
 │   ├── storage.py          # SQLite: inspections, model calls, suites, versions, runs
 │   └── schemas.py          # Pydantic models shared by the API and storage
 ├── runner/
 │   ├── inspect_worker.py   # Visible Chromium: extract elements, count locator matches
 │   ├── pytest_worker.py    # Custom pytest runner (Lab 6 style) -> result.json
+│   ├── sandbox_launcher.py # Puts each worker in the OS sandbox: low integrity + Job object
 │   └── test_support/conftest.py  # Runner-owned: keeps the browser on the target, screenshots
 ├── demo_site/v1, v2        # Small local login page and its modified version (for the demo)
 ├── static/                 # Web UI: index.html, css/app.css, js/*.js (ES modules)
