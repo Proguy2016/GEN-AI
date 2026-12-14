@@ -73,7 +73,7 @@ function newSuiteForm() {
       });
       setSuite(suite);
       document.dispatchEvent(new CustomEvent("suites-changed"));
-      toast("Draft ready. Review each case before approving.");
+      toast("The draft is ready. Review each case before approving.");
     }),
   }, "Draft test cases with the model");
 
@@ -100,7 +100,7 @@ function requirementsPanel() {
     type: "button",
     onclick: () => withBusy(save, async () => {
       setSuite(await api("PUT", `/api/suites/${suite.suite_id}/requirements`, { requirements_text: text.value }));
-      toast("Requirements saved. The audit below uses the new list.");
+      toast("Requirements are saved, and the audit below uses the new list.");
     }),
   }, "Save requirements");
   const reqs = Object.entries(state.suite.requirements);

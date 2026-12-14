@@ -53,8 +53,12 @@
   --font: "Archivo", "Segoe UI", system-ui, sans-serif;
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
 
+  /* Corner radii. Inside a card (8px, 2px border, 24px padding) the concentric radius
+     8 - 2 - 24 is negative, so nested controls use half the card's radius instead: 4px.
+     A header flush with the card's 2px border uses 8 - 2 = 6px. */
   --r: 8px;
-  --r-sm: 6px;
+  --r-sm: 4px;
+  --r-flush: 6px;
   --shadow: 0 1px 2px rgba(20, 36, 58, 0.06), 0 6px 18px rgba(20, 36, 58, 0.06);
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
@@ -77,7 +81,7 @@ body {
 .rail :focus-visible { outline-color: var(--amber); }
 code, .mono, pre, textarea.code { font-family: var(--mono); font-size: 13px; }
 h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
-h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+h3 { font-size: 17px; font-weight: 700; color: var(--ink); }
 p { margin: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
@@ -104,7 +108,7 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
 }
 .brand { padding: var(--s5) var(--s5) var(--s4); display: grid; gap: var(--s4); }
 .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: 0; }
-.suite-pick { display: grid; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--on-blue-2); }
+.suite-pick { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--on-blue-2); }
 .suite-pick select {
   text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 15px;
   background: var(--line-blue-3); color: var(--on-blue); border: 2px solid var(--line-blue-2);
@@ -221,6 +225,9 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
   padding: var(--s5);
 }
 .panel > h3, .panel-head h3 { margin-bottom: var(--s3); }
+/* A row of actions or a header line is not a card: no box, just a rule above it. */
+.panel.row { background: none; border: 0; border-top: 2px solid var(--rule); border-radius: 0; padding: var(--s4) 0 0; }
+.stage :is(div, section) > .panel.row:first-child { border-top: 0; padding-top: 0; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
 .panel-head h3 { margin-bottom: 0; }
 .grid-2 { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s5); align-items: start; }
@@ -332,10 +339,10 @@ button.approve.busy-text:disabled { background: var(--green-ink); border-color: 
 
 /* ---------- Tables ---------- */
 
-.table-wrap { overflow: auto; border: 2px solid var(--rule); border-radius: var(--r); background: var(--surface); }
+.table-wrap { overflow: auto; border: 2px solid var(--rule); border-radius: var(--r-sm); background: var(--surface); }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 10px var(--s3); border-bottom: 1px solid var(--rule); vertical-align: top; }
-th { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); position: sticky; top: 0; z-index: 1; }
+th { font-size: 13px; font-weight: 700; color: var(--muted); background: var(--surface-2); position: sticky; top: 0; z-index: 1; }
 tr:last-child td { border-bottom: 0; }
 tbody tr.selectable { cursor: pointer; }
 tbody tr.selectable:hover, tbody tr.hovered { background: var(--blue-soft); }
@@ -345,7 +352,7 @@ td .sub { color: var(--muted); font-size: 13px; }
 
 /* ---------- Inspect: screenshot with highlight boxes ---------- */
 
-.shot { position: relative; border: 2px solid var(--rule); border-radius: var(--r); overflow: auto; max-height: 600px; background: var(--surface-2); }
+.shot { position: relative; border: 2px solid var(--rule); border-radius: var(--r-sm); overflow: auto; max-height: 600px; background: var(--surface-2); }
 .shot img { display: block; width: 100%; height: auto; }
 .shot .box { position: absolute; border: 2px solid var(--line-blue); border-radius: 2px; background: rgba(20, 50, 92, 0.08); pointer-events: none; }
 .shot .box.selected { border-color: var(--green); background: rgba(31, 157, 85, 0.12); }
@@ -356,7 +363,7 @@ td .sub { color: var(--muted); font-size: 13px; }
 /* ---------- Design: test cases ---------- */
 
 .case { border: 2px solid var(--rule); border-radius: var(--r); background: var(--surface); }
-.case-head { display: grid; grid-template-columns: 72px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r) var(--r) 0 0; }
+.case-head { display: grid; grid-template-columns: 72px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r-flush) var(--r-flush) 0 0; }
 .case-body { padding: var(--s4); display: grid; gap: var(--s4); }
 .case-id { font: 700 15px var(--mono); color: var(--line-blue); }
 .case table select, .case table input { width: 100%; min-height: 36px; padding: 4px 8px; font-size: 14px; }
@@ -391,7 +398,7 @@ textarea.code {
 .thumb { display: block; max-width: 100%; border: 2px solid var(--rule); border-radius: var(--r-sm); }
 .timing { display: flex; gap: var(--s6); flex-wrap: wrap; }
 .metric { display: grid; gap: 2px; }
-.metric span { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.metric span { font-size: 13px; font-weight: 600; color: var(--muted); }
 .metric b { font-size: 22px; font-weight: 800; }
 /* Duration bars: the length is the test's real duration, on one scale per run. */
 .duration { display: grid; grid-template-columns: 140px 64px; gap: var(--s3); align-items: center; justify-content: end; white-space: nowrap; }
@@ -403,7 +410,7 @@ textarea.code {
 /* ---------- Maintenance ---------- */
 
 .change { border: 2px solid var(--rule); border-radius: var(--r); background: var(--surface); }
-.change-head { display: flex; justify-content: space-between; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r) var(--r) 0 0; }
+.change-head { display: flex; justify-content: space-between; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r-flush) var(--r-flush) 0 0; }
 .change-body { padding: var(--s4); display: grid; gap: var(--s4); }
 .evidence td { font-size: 14px; }
 .evidence .old { color: var(--red-ink); text-decoration: line-through; text-decoration-color: rgba(163, 39, 28, 0.5); }
@@ -411,7 +418,7 @@ textarea.code {
 
 /* ---------- Diff viewer ---------- */
 
-.diff { margin: 0; max-height: 600px; overflow: auto; background: var(--surface); border: 2px solid var(--rule); border-radius: var(--r); padding: var(--s2) 0; font-size: 13px; }
+.diff { margin: 0; max-height: 600px; overflow: auto; background: var(--surface); border: 2px solid var(--rule); border-radius: var(--r-sm); padding: var(--s2) 0; font-size: 13px; }
 .diff div { padding: 1px var(--s4); white-space: pre-wrap; word-break: break-word; }
 .diff .add { background: var(--green-soft); color: #135a32; }
 .diff .del { background: var(--red-soft); color: #7c1d14; }

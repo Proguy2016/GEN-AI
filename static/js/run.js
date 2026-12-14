@@ -125,7 +125,7 @@ function feedbackBox(result, run) {
         toast("Feedback moved to the design stage. Ask the model to revise there.");
       },
     }, "Revise this case")),
-    h("p", { class: "muted small" }, "A failing test may have found a real bug. The model is told never to weaken an assertion just to make it pass."));
+    h("p", { class: "muted small" }, "A failing test may have found a bug in the page. The model is told never to weaken an assertion just to make it pass."));
 }
 
 function runHistory(runs, shown) {
