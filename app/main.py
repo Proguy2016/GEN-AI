@@ -1,4 +1,4 @@
-"""FastAPI entry point for the Human-in-the-Loop Web Testing Assistant.
+"""FastAPI entry point for Interlock, the human-in-the-loop web testing assistant.
 
 Routes follow the workflow, top to bottom:
   1. Inspect a page                 POST /api/inspections
@@ -59,7 +59,7 @@ storage = Storage(settings.db_path)
 run_lock = threading.Lock()  # one visible test browser at a time
 
 app = FastAPI(
-    title="Human-in-the-Loop Web Testing Assistant",
+    title="Interlock: human-in-the-loop web testing",
     description="Inspect a page, design tests with a model, review code, run, and maintain.",
     version="2.0.0",
 )

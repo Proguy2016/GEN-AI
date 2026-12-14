@@ -1,4 +1,8 @@
-# Phase 2 Design: Collaborative Test Design, Execution and Maintenance
+# Interlock, Phase 2 Design: Collaborative Test Design, Execution and Maintenance
+
+Interlock is the name of our human-in-the-loop web testing assistant. Like a railway
+interlocking, which holds a train until the signalman clears the route, it runs nothing
+until the tester approves it.
 
 **Course:** Generative AI for Software Testing, Phase 2 (Week 13)
 **Builds on:** [PHASE1_DESIGN.md](PHASE1_DESIGN.md) (inspection, grounding, isolation)

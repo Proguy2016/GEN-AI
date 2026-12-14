@@ -1,4 +1,4 @@
-/* Web Testing Assistant: one stylesheet, tokens first.
+/* Interlock: one stylesheet, tokens first.
 
    Look: "Signal line". The workflow on the left is drawn as a rail line with one stop per
    stage, and each approval gate is a lineside signal: red while closed, green once the
@@ -108,7 +108,9 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
   scrollbar-color: var(--line-blue-2) transparent;
 }
 .brand { padding: var(--s5) var(--s5) var(--s4); display: grid; gap: var(--s4); }
-.brand h1 { font-size: 20px; font-weight: 800; letter-spacing: 0; }
+.brand h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+.brand-name { display: flex; align-items: center; gap: var(--s3); }
+.brand-name img { flex: none; }
 .suite-pick { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--on-blue-2); }
 .suite-pick select {
   text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 15px;
@@ -128,6 +130,8 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
   left: 37px; top: 26px; bottom: 26px;
   width: 6px; border-radius: 3px;
   background: var(--on-blue);
+  z-index: 1; /* above the hover and current-stop bands, below the stop markers */
+  pointer-events: none;
 }
 .stop { position: relative; }
 .stage-link {
@@ -151,7 +155,7 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
   border-radius: 50%;
   background: var(--line-blue);
   border: 5px solid var(--on-blue);
-  z-index: 1;
+  z-index: 2;
 }
 .stop.done .dot { background: var(--on-blue); }
 /* "you are here": a darker band that keeps the track visible, and an amber stop */
@@ -427,7 +431,7 @@ details > summary { cursor: pointer; font-weight: 600; color: var(--line-blue); 
 @media (max-width: 1100px) {
   .app { grid-template-columns: 240px 1fr; }
   .brand { padding: var(--s4); }
-  .brand h1 { font-size: 18px; }
+  .brand h1 { font-size: 22px; }
   .stage-link { padding-right: var(--s3); }
   .stage-link .label { font-size: 15px; }
   .gate { font-size: 12px; padding-right: var(--s3); }
@@ -446,7 +450,8 @@ details > summary { cursor: pointer; font-weight: 600; color: var(--line-blue); 
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .rail { grid-template-rows: auto auto auto; overflow: visible; min-width: 0; }
   .brand { gap: var(--s2); padding: var(--s3) var(--s4); }
-  .brand h1 { font-size: 16px; }
+  .brand h1 { font-size: 18px; }
+  .brand-name img { width: 28px; height: 28px; }
   .suite-pick { grid-template-columns: auto 1fr; align-items: center; gap: var(--s2); }
   .suite-pick select { min-height: 34px; font-size: 14px; }
   .rail nav { overflow-x: auto; }

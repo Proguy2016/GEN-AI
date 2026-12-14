@@ -3,16 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Web Testing Assistant</title>
+  <title>Interlock</title>
   <meta name="description" content="Human-in-the-loop assistant: inspect a page, design tests with a model, review code, run, and maintain.">
   <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
   <div class="app">
     <aside class="rail">
       <div class="brand">
-        <h1>Web Testing Assistant</h1>
+        <div class="brand-name">
+          <img src="/static/img/logo-on-blue.png" alt="" width="44" height="44">
+          <h1>Interlock</h1>
+        </div>
         <label class="suite-pick">Test suite
           <select id="suite-select" aria-label="Open a saved test suite">
             <option value="">No suite open</option>

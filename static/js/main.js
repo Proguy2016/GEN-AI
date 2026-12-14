@@ -90,7 +90,7 @@ function goTo(stageId, moveFocus = true) {
   document.getElementById("stage-area").scrollTop = 0;
   // Switching stage is like a page change: update the tab title and move focus to the new heading.
   const heading = document.querySelector(`#stage-${stageId} h2`);
-  document.title = `${heading.textContent} - Web Testing Assistant`;
+  document.title = `${heading.textContent} - Interlock`;
   if (moveFocus) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });

@@ -1,4 +1,9 @@
-# Human-in-the-Loop Web Testing Assistant
+<img src="static/img/logo.png" alt="Interlock logo" width="96">
+
+# Interlock
+
+**Human-in-the-loop web testing.** Like a railway interlocking, which holds a train until
+the signalman clears the route, nothing here runs until the tester approves it.
 
 A web testing assistant where **the tester stays in charge**. It inspects a real webpage,
 drafts test cases with a free-tier model, turns approved cases into Playwright tests
