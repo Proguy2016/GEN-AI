@@ -1,0 +1,170 @@
+[
+  {
+    "report_id": "rep_1636d571b3a0",
+    "suite_id": "suite_6a0bce7936da",
+    "old_inspection_id": "insp_5c4ffc464954",
+    "new_inspection_id": "insp_597b9e838fb0",
+    "plan_version": 3,
+    "created_at": "2026-12-14T11:15:51.047913+00:00",
+    "changes": [
+      {
+        "old_element_id": "el_001",
+        "old_summary": "<input> \"Username\" #username",
+        "old_locator": "page.get_by_role(\"textbox\", name=\"Username\", exact=True)",
+        "status": "unchanged",
+        "explanation": "The approved locator still matches exactly one element (el_002).",
+        "proposed_element_id": "el_002",
+        "candidates": [
+          {
+            "element_id": "el_002",
+            "score": 1.0,
+            "summary": "<input> \"Username\" #username",
+            "changes": [],
+            "locator": {
+              "strategy": "get_by_role",
+              "expression": "page.get_by_role(\"textbox\", name=\"Username\", exact=True)",
+              "match_count": 1,
+              "is_unique": true
+            }
+          }
+        ],
+        "affected_cases": [
+          "TC1",
+          "TC2",
+          "TC4"
+        ]
+      },
+      {
+        "old_element_id": "el_002",
+        "old_summary": "<input> \"Password\" #password",
+        "old_locator": "page.get_by_role(\"textbox\", name=\"Password\", exact=True)",
+        "status": "unchanged",
+        "explanation": "The approved locator still matches exactly one element (el_003).",
+        "proposed_element_id": "el_003",
+        "candidates": [
+          {
+            "element_id": "el_003",
+            "score": 1.0,
+            "summary": "<input> \"Password\" #password",
+            "changes": [],
+            "locator": {
+              "strategy": "get_by_role",
+              "expression": "page.get_by_role(\"textbox\", name=\"Password\", exact=True)",
+              "match_count": 1,
+              "is_unique": true
+            }
+          }
+        ],
+        "affected_cases": [
+          "TC1",
+          "TC2",
+          "TC4"
+        ]
+      },
+      {
+        "old_element_id": "el_004",
+        "old_summary": "<button> \"Log in\" #login-btn",
+        "old_locator": "page.get_by_role(\"button\", name=\"Log in\", exact=True)",
+        "status": "changed",
+        "explanation": "The approved locator no longer matches any element. Best match is el_005 (score 0.41, next 0.00). Proposed locator: page.get_by_role(\"button\", name=\"Sign in\", exact=True)",
+        "proposed_element_id": "el_005",
+        "candidates": [
+          {
+            "element_id": "el_005",
+            "score": 0.41,
+            "summary": "<button> \"Sign in\" #signin-btn",
+            "changes": [
+              {
+                "field": "html_id",
+                "old": "login-btn",
+                "new": "signin-btn"
+              },
+              {
+                "field": "visible_text",
+                "old": "Log in",
+                "new": "Sign in"
+              }
+            ],
+            "locator": {
+              "strategy": "get_by_role",
+              "expression": "page.get_by_role(\"button\", name=\"Sign in\", exact=True)",
+              "match_count": 1,
+              "is_unique": true
+            }
+          }
+        ],
+        "affected_cases": [
+          "TC1",
+          "TC2",
+          "TC3"
+        ]
+      },
+      {
+        "old_element_id": "el_005",
+        "old_summary": "<button> \"Reset\" #reset-btn",
+        "old_locator": "page.get_by_role(\"button\", name=\"Reset\", exact=True)",
+        "status": "ambiguous",
+        "explanation": "The approved locator now matches 2 elements. 2 elements are similarly likely, so the assistant will not guess. Choose the right element.",
+        "proposed_element_id": "",
+        "candidates": [
+          {
+            "element_id": "el_001",
+            "score": 0.33,
+            "summary": "<button> \"Reset\" #reset-top",
+            "changes": [
+              {
+                "field": "html_id",
+                "old": "reset-btn",
+                "new": "reset-top"
+              },
+              {
+                "field": "position",
+                "old": "(530, 360)",
+                "new": "(759, 178)"
+              }
+            ],
+            "locator": {
+              "strategy": "css_id",
+              "expression": "page.locator(\"#reset-top\")",
+              "match_count": 1,
+              "is_unique": true
+            }
+          },
+          {
+            "element_id": "el_006",
+            "score": 0.33,
+            "summary": "<button> \"Reset\" #reset-bottom",
+            "changes": [
+              {
+                "field": "html_id",
+                "old": "reset-btn",
+                "new": "reset-bottom"
+              },
+              {
+                "field": "position",
+                "old": "(530, 360)",
+                "new": "(759, 498)"
+              }
+            ],
+            "locator": {
+              "strategy": "css_id",
+              "expression": "page.locator(\"#reset-bottom\")",
+              "match_count": 1,
+              "is_unique": true
+            }
+          }
+        ],
+        "affected_cases": [
+          "TC4"
+        ]
+      }
+    ],
+    "new_elements": [
+      "el_001",
+      "el_004",
+      "el_006",
+      "el_007"
+    ],
+    "applied_at": "2026-12-14T11:15:59.585270+00:00"
+  }
+]

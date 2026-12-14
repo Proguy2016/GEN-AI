@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Practice Portal | Sign in</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f2f4f7; margin: 0; }
+    main { max-width: 380px; margin: 64px auto; background: #fff; padding: 28px; border-radius: 8px;
+           box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    label { display: block; margin-top: 14px; font-size: 14px; }
+    input[type=text], input[type=password] { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+    .row { display: flex; gap: 8px; margin-top: 18px; }
+    button { padding: 8px 16px; }
+    #message { margin-top: 16px; min-height: 20px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Practice Portal</h1>
+    <form id="login-form">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" placeholder="Enter username">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Enter password">
+      <label><input type="checkbox" id="remember" name="remember"> Remember me</label>
+      <div class="row">
+        <button type="submit" id="login-btn" name="login">Log in</button>
+        <button type="button" id="reset-btn">Reset</button>
+      </div>
+    </form>
+    <div id="message" role="status"></div>
+    <p><a href="#forgot" id="forgot-link">Forgot password?</a></p>
+  </main>
+  <script>
+    // Rules of the practice site (these are the "requirements" a tester can give the assistant):
+    // - both fields empty or one empty: alert "Please fill in both fields"
+    // - tester / secret123: message "Welcome, User!"
+    // - anything else: message "Invalid credentials"
+    // - Reset clears both fields and the message
+    const form = document.getElementById("login-form");
+    const message = document.getElementById("message");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const user = document.getElementById("username").value;
+      const pass = document.getElementById("password").value;
+      if (!user || !pass) { alert("Please fill in both fields"); return; }
+      message.textContent = (user === "tester" && pass === "secret123") ? "Welcome, User!" : "Invalid credentials";
+    });
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      form.reset();
+      message.textContent = "";
+    });
+  </script>
+</body>
+</html>

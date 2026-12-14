@@ -1,0 +1,164 @@
+[
+  {
+    "run_id": "run_221f30fd6fa8",
+    "suite_id": "suite_6a0bce7936da",
+    "code_version": 3,
+    "plan_version": 4,
+    "selected_cases": [
+      "TC1",
+      "TC2",
+      "TC3",
+      "TC4"
+    ],
+    "status": "passed",
+    "test_duration_ms": 9276,
+    "created_at": "2026-12-14T11:16:12.129298+00:00",
+    "results": [
+      {
+        "test_name": "test_tc1_valid_login_checked_by_tester",
+        "case_id": "TC1",
+        "outcome": "passed",
+        "duration_ms": 2732,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc1_valid_login_checked_by_tester_chromium_.png"
+      },
+      {
+        "test_name": "test_tc2_invalid_credentials",
+        "case_id": "TC2",
+        "outcome": "passed",
+        "duration_ms": 1561,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc2_invalid_credentials_chromium_.png"
+      },
+      {
+        "test_name": "test_tc3_empty_fields_validation",
+        "case_id": "TC3",
+        "outcome": "passed",
+        "duration_ms": 1816,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc3_empty_fields_validation_chromium_.png"
+      },
+      {
+        "test_name": "test_tc4_reset_form",
+        "case_id": "TC4",
+        "outcome": "passed",
+        "duration_ms": 1802,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc4_reset_form_chromium_.png"
+      }
+    ],
+    "runner_output": "============================= test session starts =============================\nplatform win32 -- Python 3.13.14, pytest-9.1.1, pluggy-1.6.0 -- C:\\Users\\pc\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe\nrootdir: D:\\GEN AI\\Project\\storage\\test_runs\\run_221f30fd6fa8\nconfigfile: pytest.ini\nplugins: allure-pytest-2.16.2, anyio-4.15.1, langsmith-0.14.17, playwright-0.10.0\ncollecting ... collected 4 items\n\ntests/test_practice_login_demo.py::test_tc1_valid_login_checked_by_tester[chromium] PASSED [ 25%]\ntests/test_practice_login_demo.py::test_tc2_invalid_credentials[chromium] PASSED [ 50%]\ntests/test_practice_login_demo.py::test_tc3_empty_fields_validation[chromium] PASSED [ 75%]\ntests/test_practice_login_demo.py::test_tc4_reset_form[chromium] PASSED  [100%]\n\n- generated xml file: D:\\GEN AI\\Project\\storage\\test_runs\\run_221f30fd6fa8\\report.xml -\n============================== 4 passed in 8.02s ==============================\n"
+  },
+  {
+    "run_id": "run_ddfe99eb2e5e",
+    "suite_id": "suite_6a0bce7936da",
+    "code_version": 2,
+    "plan_version": 3,
+    "selected_cases": [
+      "TC1",
+      "TC2",
+      "TC3",
+      "TC4"
+    ],
+    "status": "passed",
+    "test_duration_ms": 8183,
+    "created_at": "2026-12-14T11:15:43.015031+00:00",
+    "results": [
+      {
+        "test_name": "test_tc1_valid_login_checked_by_tester",
+        "case_id": "TC1",
+        "outcome": "passed",
+        "duration_ms": 2547,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc1_valid_login_checked_by_tester_chromium_.png"
+      },
+      {
+        "test_name": "test_tc2_invalid_credentials",
+        "case_id": "TC2",
+        "outcome": "passed",
+        "duration_ms": 1539,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc2_invalid_credentials_chromium_.png"
+      },
+      {
+        "test_name": "test_tc3_empty_fields_validation",
+        "case_id": "TC3",
+        "outcome": "passed",
+        "duration_ms": 932,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc3_empty_fields_validation_chromium_.png"
+      },
+      {
+        "test_name": "test_tc4_reset_form",
+        "case_id": "TC4",
+        "outcome": "passed",
+        "duration_ms": 1773,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc4_reset_form_chromium_.png"
+      }
+    ],
+    "runner_output": "============================= test session starts =============================\nplatform win32 -- Python 3.13.14, pytest-9.1.1, pluggy-1.6.0 -- C:\\Users\\pc\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe\nrootdir: D:\\GEN AI\\Project\\storage\\test_runs\\run_ddfe99eb2e5e\nconfigfile: pytest.ini\nplugins: allure-pytest-2.16.2, anyio-4.15.1, langsmith-0.14.17, playwright-0.10.0\ncollecting ... collected 4 items\n\ntests/test_practice_login_demo.py::test_tc1_valid_login_checked_by_tester[chromium] PASSED [ 25%]\ntests/test_practice_login_demo.py::test_tc2_invalid_credentials[chromium] PASSED [ 50%]\ntests/test_practice_login_demo.py::test_tc3_empty_fields_validation[chromium] PASSED [ 75%]\ntests/test_practice_login_demo.py::test_tc4_reset_form[chromium] PASSED  [100%]\n\n- generated xml file: D:\\GEN AI\\Project\\storage\\test_runs\\run_ddfe99eb2e5e\\report.xml -\n============================== 4 passed in 6.88s ==============================\n"
+  },
+  {
+    "run_id": "run_c0fc98936a4d",
+    "suite_id": "suite_6a0bce7936da",
+    "code_version": 1,
+    "plan_version": 2,
+    "selected_cases": [
+      "TC1",
+      "TC2",
+      "TC3",
+      "TC4"
+    ],
+    "status": "passed",
+    "test_duration_ms": 7986,
+    "created_at": "2026-12-14T11:15:11.968873+00:00",
+    "results": [
+      {
+        "test_name": "test_tc1_valid_login_checked_by_tester",
+        "case_id": "TC1",
+        "outcome": "passed",
+        "duration_ms": 2543,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc1_valid_login_checked_by_tester_chromium_.png"
+      },
+      {
+        "test_name": "test_tc2_invalid_credentials",
+        "case_id": "TC2",
+        "outcome": "passed",
+        "duration_ms": 1524,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc2_invalid_credentials_chromium_.png"
+      },
+      {
+        "test_name": "test_tc3_empty_fields_validation",
+        "case_id": "TC3",
+        "outcome": "passed",
+        "duration_ms": 904,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc3_empty_fields_validation_chromium_.png"
+      },
+      {
+        "test_name": "test_tc4_reset_form",
+        "case_id": "TC4",
+        "outcome": "passed",
+        "duration_ms": 1723,
+        "failure_message": "",
+        "failure_details": "",
+        "screenshot": "test_tc4_reset_form_chromium_.png"
+      }
+    ],
+    "runner_output": "============================= test session starts =============================\nplatform win32 -- Python 3.13.14, pytest-9.1.1, pluggy-1.6.0 -- C:\\Users\\pc\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe\nrootdir: D:\\GEN AI\\Project\\storage\\test_runs\\run_c0fc98936a4d\nconfigfile: pytest.ini\nplugins: allure-pytest-2.16.2, anyio-4.15.1, langsmith-0.14.17, playwright-0.10.0\ncollecting ... collected 4 items\n\ntests/test_practice_login_demo.py::test_tc1_valid_login_checked_by_tester[chromium] PASSED [ 25%]\ntests/test_practice_login_demo.py::test_tc2_invalid_credentials[chromium] PASSED [ 50%]\ntests/test_practice_login_demo.py::test_tc3_empty_fields_validation[chromium] PASSED [ 75%]\ntests/test_practice_login_demo.py::test_tc4_reset_form[chromium] PASSED  [100%]\n\n- generated xml file: D:\\GEN AI\\Project\\storage\\test_runs\\run_c0fc98936a4d\\report.xml -\n============================== 4 passed in 6.78s ==============================\n"
+  }
+]

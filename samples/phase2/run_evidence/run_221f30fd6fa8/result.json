@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "exit_code": 0,
+  "test_duration_ms": 9276,
+  "results": [
+    {
+      "test_name": "test_tc1_valid_login_checked_by_tester",
+      "outcome": "passed",
+      "duration_ms": 2732,
+      "failure_message": "",
+      "failure_details": "",
+      "screenshot": "test_tc1_valid_login_checked_by_tester_chromium_.png"
+    },
+    {
+      "test_name": "test_tc2_invalid_credentials",
+      "outcome": "passed",
+      "duration_ms": 1561,
+      "failure_message": "",
+      "failure_details": "",
+      "screenshot": "test_tc2_invalid_credentials_chromium_.png"
+    },
+    {
+      "test_name": "test_tc3_empty_fields_validation",
+      "outcome": "passed",
+      "duration_ms": 1816,
+      "failure_message": "",
+      "failure_details": "",
+      "screenshot": "test_tc3_empty_fields_validation_chromium_.png"
+    },
+    {
+      "test_name": "test_tc4_reset_form",
+      "outcome": "passed",
+      "duration_ms": 1802,
+      "failure_message": "",
+      "failure_details": "",
+      "screenshot": "test_tc4_reset_form_chromium_.png"
+    }
+  ]
+}

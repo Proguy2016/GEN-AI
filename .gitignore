@@ -14,6 +14,7 @@ venv/
 storage/assistant.db
 storage/assistant.db-*
 storage/runs/
+storage/test_runs/
 
 # OS / editor noise
 .DS_Store
@@ -28,3 +29,9 @@ GenAI_Fall26_project.pdf
 # Archived local databases and runs
 storage/*.db
 storage/old_runs_*/
+
+# Local design tooling (UI design notes and mocks, not part of the submission)
+.claude/
+.impeccable/
+DESIGN.md
+PRODUCT.md

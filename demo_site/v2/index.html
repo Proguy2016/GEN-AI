@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Practice Portal | Sign in</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f2f4f7; margin: 0; }
+    main { max-width: 380px; margin: 64px auto; background: #fff; padding: 28px; border-radius: 8px;
+           box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    label { display: block; margin-top: 14px; font-size: 14px; }
+    input[type=text], input[type=password] { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+    .toolbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+    .row { display: flex; gap: 8px; margin-top: 18px; justify-content: space-between; }
+    button { padding: 8px 16px; }
+    #message { margin-top: 16px; min-height: 20px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- MODIFIED VERSION used to demonstrate maintenance:
+         1. The login button was renamed: id login-btn -> signin-btn, text "Log in" -> "Sign in".
+            Its name="login" attribute and position stay the same (one clear match).
+         2. The single Reset button became two Reset buttons (top and bottom) with new ids.
+            Both look equally like the old one (an ambiguous change).
+         3. Username, password, remember-me and the link are unchanged. -->
+    <h1>Practice Portal</h1>
+    <div class="toolbar"><button type="button" id="reset-top" class="reset">Reset</button></div>
+    <form id="login-form">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" placeholder="Enter username">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Enter password">
+      <label><input type="checkbox" id="remember" name="remember"> Remember me</label>
+      <div class="row">
+        <button type="submit" id="signin-btn" name="login">Sign in</button>
+      </div>
+    </form>
+    <div id="message" role="status"></div>
+    <div class="row"><span></span><button type="button" id="reset-bottom" class="reset">Reset</button></div>
+    <p><a href="#forgot" id="forgot-link">Forgot password?</a></p>
+  </main>
+  <script>
+    const form = document.getElementById("login-form");
+    const message = document.getElementById("message");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const user = document.getElementById("username").value;
+      const pass = document.getElementById("password").value;
+      if (!user || !pass) { alert("Please fill in both fields"); return; }
+      message.textContent = (user === "tester" && pass === "secret123") ? "Welcome, User!" : "Invalid credentials";
+    });
+    for (const button of document.querySelectorAll(".reset")) {
+      button.addEventListener("click", () => { form.reset(); message.textContent = ""; });
+    }
+  </script>
+</body>
+</html>

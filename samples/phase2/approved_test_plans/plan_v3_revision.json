@@ -1,0 +1,150 @@
+{
+  "version": 3,
+  "source": "revision",
+  "note": "Revised from v2: TC1: after logging in, also check that the Username field still contains tester",
+  "approved_at": "2026-12-14T11:15:27.673916+00:00",
+  "inspection_id": "insp_5c4ffc464954",
+  "plan": {
+    "summary": "Covers valid login, invalid credentials, empty fields validation, and the reset functionality for the login form.",
+    "cases": [
+      {
+        "case_id": "TC1",
+        "title": "Valid Login (checked by tester)",
+        "objective": "Verify that logging in with correct credentials displays the success message and keeps the username field populated.",
+        "requirement_refs": [
+          "R1"
+        ],
+        "steps": [
+          {
+            "action": "fill",
+            "element_id": "el_001",
+            "value": "tester"
+          },
+          {
+            "action": "fill",
+            "element_id": "el_002",
+            "value": "secret123"
+          },
+          {
+            "action": "click",
+            "element_id": "el_004",
+            "value": ""
+          }
+        ],
+        "expectations": [
+          {
+            "kind": "page_text_contains",
+            "element_id": "",
+            "value": "Welcome, User!",
+            "basis": "requirement"
+          },
+          {
+            "kind": "value_equals",
+            "element_id": "el_001",
+            "value": "tester",
+            "basis": "tester"
+          }
+        ]
+      },
+      {
+        "case_id": "TC2",
+        "title": "Invalid Credentials",
+        "objective": "Verify that submitting wrong credentials displays an invalid credentials message.",
+        "requirement_refs": [
+          "R2"
+        ],
+        "steps": [
+          {
+            "action": "fill",
+            "element_id": "el_001",
+            "value": "wronguser"
+          },
+          {
+            "action": "fill",
+            "element_id": "el_002",
+            "value": "wrongpass"
+          },
+          {
+            "action": "click",
+            "element_id": "el_004",
+            "value": ""
+          }
+        ],
+        "expectations": [
+          {
+            "kind": "page_text_contains",
+            "element_id": "",
+            "value": "Invalid credentials",
+            "basis": "requirement"
+          }
+        ]
+      },
+      {
+        "case_id": "TC3",
+        "title": "Empty Fields Validation",
+        "objective": "Verify that submitting the form with empty fields triggers an alert message.",
+        "requirement_refs": [
+          "R3"
+        ],
+        "steps": [
+          {
+            "action": "click",
+            "element_id": "el_004",
+            "value": ""
+          }
+        ],
+        "expectations": [
+          {
+            "kind": "dialog_contains",
+            "element_id": "",
+            "value": "Please fill in both fields",
+            "basis": "requirement"
+          }
+        ]
+      },
+      {
+        "case_id": "TC4",
+        "title": "Reset Form",
+        "objective": "Verify that clicking the Reset button clears the input fields and any message.",
+        "requirement_refs": [
+          "R4"
+        ],
+        "steps": [
+          {
+            "action": "fill",
+            "element_id": "el_001",
+            "value": "someuser"
+          },
+          {
+            "action": "fill",
+            "element_id": "el_002",
+            "value": "somepass"
+          },
+          {
+            "action": "click",
+            "element_id": "el_005",
+            "value": ""
+          }
+        ],
+        "expectations": [
+          {
+            "kind": "value_equals",
+            "element_id": "el_001",
+            "value": "",
+            "basis": "requirement"
+          },
+          {
+            "kind": "value_equals",
+            "element_id": "el_002",
+            "value": "",
+            "basis": "requirement"
+          }
+        ]
+      }
+    ],
+    "assumptions": [
+      "The message in R3 appears as a browser alert dialog."
+    ],
+    "clarifying_questions": []
+  }
+}

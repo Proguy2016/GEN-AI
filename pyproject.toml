@@ -1,3 +1,12 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# The real-browser integration test is opt-in:  python -m pytest -m browser
+addopts = "-m \"not browser\""
+# Markers (Lab 3): run a subset with e.g.  pytest -m unit   or   pytest -m "not browser"
+markers = [
+    "unit: fast tests of one module, no network and no browser",
+    "api: FastAPI routes with a fake model and a fake runner",
+    "ui: the web page itself, opened in a real browser by pytest-playwright",
+    "browser: starts the real isolated Playwright runner (slower)",
+]

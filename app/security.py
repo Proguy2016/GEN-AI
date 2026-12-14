@@ -98,6 +98,14 @@ def _clip(text: str, limit: int = 180) -> str:
     return cleaned[: limit - 3] + "..."
 
 
+def escape_for_prompt(text: str) -> str:
+    """Replace < and > so untrusted text cannot open or close our prompt tags.
+
+    Inside JSON a JSON parser reads the escapes back as < and >, so the data is unchanged.
+    """
+    return text.replace("<", "\\u003c").replace(">", "\\u003e")
+
+
 def wrap_untrusted_page_data(
     inspection: InspectionRecord, selected_elements: list[ObservedElement]
 ) -> str:
@@ -137,11 +145,7 @@ def wrap_untrusted_page_data(
     # Escape angle brackets inside the JSON so page text can never contain a literal
     # "</observed_page_data>" and close the untrusted-data block early. JSON parsers
     # read < / > back as < and >, so the data itself is unchanged.
-    body = (
-        json.dumps(payload, indent=2, ensure_ascii=False)
-        .replace("<", "\\u003c")
-        .replace(">", "\\u003e")
-    )
+    body = escape_for_prompt(json.dumps(payload, indent=2, ensure_ascii=False))
     return "<observed_page_data>\n" + body + "\n</observed_page_data>"
 
 

@@ -1,4 +1,8 @@
-"""Deterministic unit tests for Phase 1 core security, storage, and Gemini client logic."""
+"""Deterministic unit tests for Phase 1 core security, storage, and Gemini client logic.
+
+No real browser and no real model call: the Gemini HTTP API is mocked with
+httpx.MockTransport and the API route test uses monkeypatch (Lab 3).
+"""
 
 from __future__ import annotations
 
@@ -8,7 +12,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from app.llm_client import GeminiRestClient, LLMClientError
+from app.llm import GeminiClient, LLMClientError, LLMConfig
 from app.schemas import (
     BoundingBox,
     CandidateLocator,
@@ -211,160 +215,127 @@ def test_storage_roundtrip_cache_and_fresh_only_latency_averages(tmp_path: Path)
     assert avgs.page_avg_model_ms == 500.0
 
 
-def test_gemini_client_parses_provider_tokens_and_estimated_fallback() -> None:
-    grounded_json = {
-        "summary": "Observed username input and login button.",
-        "observations": [
-            {
-                "element_id": "el_001",
-                "detail": "Text input with placeholder Username.",
-                "locator_hint": 'page.get_by_placeholder("Username", exact=True)',
-            }
-        ],
-        "assumptions_and_unknowns": ["Exact error text is not visible in DOM."],
-        "clarifying_questions": ["What error alert text is expected?"],
-        "suggested_next_actions": [
-            {
-                "title": "Check empty submission",
-                "rationale": "Validate required field handling.",
-                "element_ids": ["el_001"],
-            }
-        ],
-    }
+GROUNDED_JSON = {
+    "summary": "Observed username input and login button.",
+    "observations": [
+        {"element_id": "el_001", "detail": "Text input with placeholder Username.",
+         "locator_hint": 'page.get_by_placeholder("Username", exact=True)'}
+    ],
+    "assumptions_and_unknowns": ["Exact error text is not visible in DOM."],
+    "clarifying_questions": ["What error alert text is expected?"],
+    "suggested_next_actions": [
+        {"title": "Check empty submission", "rationale": "Validate required field handling.",
+         "element_ids": ["el_001"]}
+    ],
+}
+MESSAGES = [
+    {"role": "system", "content": "You are a test analyst."},
+    {"role": "user", "content": "<observed_page_data>{}</observed_page_data>"},
+]
 
-    # Case 1: Provider returns usageMetadata & modelVersion
-    def handler_provider(request: httpx.Request) -> httpx.Response:
+
+def _gemini(handler, api_key: str = "fake-free-key") -> GeminiClient:
+    return GeminiClient(
+        LLMConfig(model_name="gemini-3.5-flash-lite"),
+        api_key=api_key,
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+
+
+def test_gemini_client_reads_provider_tokens() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
         assert request.headers.get("x-goog-api-key") == "fake-free-key"
-        return httpx.Response(
-            200,
-            json={
-                "modelVersion": "gemini-3.5-flash-lite-001",
-                "candidates": [
-                    {"content": {"parts": [{"text": json.dumps(grounded_json)}]}}
-                ],
-                "usageMetadata": {
-                    "promptTokenCount": 320,
-                    "candidatesTokenCount": 145,
-                    "totalTokenCount": 465,
-                },
-            },
-        )
+        body = json.loads(request.content)
+        # The system prompt goes in system_instruction, not in the chat contents.
+        assert body["system_instruction"]["parts"][0]["text"] == "You are a test analyst."
+        assert [c["role"] for c in body["contents"]] == ["user"]
+        return httpx.Response(200, json={
+            "modelVersion": "gemini-3.5-flash-lite-001",
+            "candidates": [{"content": {"parts": [{"text": json.dumps(GROUNDED_JSON)}]}}],
+            "usageMetadata": {"promptTokenCount": 320, "candidatesTokenCount": 145, "totalTokenCount": 465},
+        })
 
-    client1 = GeminiRestClient(
-        api_key="fake-free-key",
-        model="gemini-3.5-flash-lite",
-        http_client=httpx.Client(transport=httpx.MockTransport(handler_provider)),
-    )
-    res1 = client1.analyze_selection("<observed_page_data>{}</observed_page_data>", "Test login")
-    assert res1.token_source == "provider"
-    assert res1.prompt_tokens == 320
-    assert res1.output_tokens == 145
-    assert res1.total_tokens == 465
-    assert res1.model_version == "gemini-3.5-flash-lite-001"
-    assert res1.analysis.observations[0].element_id == "el_001"
+    analysis, response = _gemini(handler).generate_json(MESSAGES, GroundedAnalysis)
+    assert response.token_source == "provider"
+    assert (response.prompt_tokens, response.output_tokens, response.total_tokens) == (320, 145, 465)
+    assert response.model_version == "gemini-3.5-flash-lite-001"
+    assert analysis.observations[0].element_id == "el_001"
 
-    # Case 2: Provider omits usageMetadata -> clearly labeled "estimated"
-    def handler_estimated(_request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200,
-            json={
-                "candidates": [
-                    {"content": {"parts": [{"text": json.dumps(grounded_json)}]}}
-                ]
-            },
-        )
 
-    client2 = GeminiRestClient(
-        api_key="fake-free-key",
-        model="gemini-3.5-flash-lite",
-        http_client=httpx.Client(transport=httpx.MockTransport(handler_estimated)),
-    )
-    res2 = client2.analyze_selection("<observed_page_data>{}</observed_page_data>", "Test login")
-    assert res2.token_source == "estimated"
-    assert res2.total_tokens == res2.prompt_tokens + res2.output_tokens
-    assert res2.total_tokens > 0
+def test_gemini_client_estimates_tokens_when_provider_omits_them() -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={
+            "candidates": [{"content": {"parts": [{"text": json.dumps(GROUNDED_JSON)}]}}]
+        })
 
-    # Case 3: Missing key raises clear error
-    client3 = GeminiRestClient(api_key="", model="gemini-3.5-flash-lite")
+    _analysis, response = _gemini(handler).generate_json(MESSAGES, GroundedAnalysis)
+    assert response.token_source == "estimated"
+    assert response.total_tokens == response.prompt_tokens + response.output_tokens > 0
+
+
+def test_gemini_client_retries_busy_answers_with_backoff(monkeypatch) -> None:
+    """Lab 3 monkeypatch: replace time.sleep so the test does not really wait."""
+    waits: list[float] = []
+    monkeypatch.setattr("app.llm.gemini_client.time.sleep", waits.append)
+    replies = [429, 503, 200]  # rate limited, then overloaded, then fine
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        status = replies.pop(0)
+        if status != 200:
+            return httpx.Response(status, json={"error": {"message": "Try again later"}})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(GROUNDED_JSON)}]}}]})
+
+    _analysis, _response = _gemini(handler).generate_json(MESSAGES, GroundedAnalysis)
+    assert waits == [2, 4]  # backed off twice, then the third try succeeded
+
+
+def test_gemini_client_errors_are_clear(monkeypatch) -> None:
+    monkeypatch.setattr("app.llm.gemini_client.time.sleep", lambda _sec: None)
+
+    def rate_limited(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, json={"error": {"message": "Quota exceeded"}})
+
+    def not_json(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "not json"}]}}]})
+
+    with pytest.raises(LLMClientError, match="rate limit"):
+        _gemini(rate_limited).generate(MESSAGES)
     with pytest.raises(LLMClientError):
-        client3.analyze_selection("<observed_page_data>{}</observed_page_data>", "Test login")
+        _gemini(not_json).generate_json(MESSAGES, GroundedAnalysis)
+    with pytest.raises(LLMClientError, match="GEMINI_API_KEY"):
+        _gemini(rate_limited, api_key="").generate(MESSAGES)
 
 
-def test_fastapi_analyze_cache_and_force_fresh_flow(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from fastapi.testclient import TestClient
-    import app.main as main_mod
-    from app.llm_client import LLMCallResult
-
-    tmp_store = Storage(tmp_path / "api_test.db")
-    insp = _sample_inspection("insp_api01")
-    tmp_store.save_inspection(insp)
-    monkeypatch.setattr(main_mod, "storage", tmp_store)
-
-    call_counter = {"count": 0}
-
-    def fake_analyze(self, untrusted_page_data: str, testing_goal: str, notes: str = "") -> LLMCallResult:
-        call_counter["count"] += 1
-        return LLMCallResult(
-            analysis=GroundedAnalysis(
-                summary="Observed username field.",
-                observations=[GroundedObservation(element_id="el_001", detail="Username input")],
-                assumptions_and_unknowns=["Error alert wording unknown."],
-                clarifying_questions=["What error message is expected?"],
-                suggested_next_actions=[
-                    SuggestedAction(
-                        title="Try invalid login",
-                        rationale="Check failure path",
-                        element_ids=["el_001"],
-                    )
-                ],
-            ),
-            configured_model="gemini-3.5-flash-lite",
-            model_version="gemini-3.5-flash-lite-001",
-            prompt_tokens=210,
-            output_tokens=95,
-            total_tokens=305,
-            token_source="provider",
-            model_response_ms=420,
-        )
-
-    monkeypatch.setattr(GeminiRestClient, "analyze_selection", fake_analyze)
-
-    client = TestClient(main_mod.app)
+def test_fastapi_analyze_cache_and_force_fresh_flow(api) -> None:
+    """First call is fresh, the identical second call is reused (0 ms), force_fresh calls again."""
+    api.llm.replies.extend([GROUNDED_JSON, GROUNDED_JSON])
     payload = {
-        "inspection_id": "insp_api01",
+        "inspection_id": "insp_aaaaaaaaaaaa",
         "selected_element_ids": ["el_001"],
         "testing_goal": "Test invalid login error",
         "notes": "",
         "force_fresh": False,
     }
 
-    # 1st call -> Fresh Gemini call
-    r1 = client.post("/api/analyze", json=payload)
-    assert r1.status_code == 200
-    d1 = r1.json()
+    d1 = api.post("/api/analyze", json=payload).json()
     assert d1["telemetry"]["is_reused"] is False
-    assert d1["telemetry"]["model_response_ms"] == 420
-    assert d1["telemetry"]["browser_duration_ms"] == 1450
+    assert d1["telemetry"]["model_response_ms"] == 321
+    assert d1["telemetry"]["browser_duration_ms"] == 1500
     assert d1["telemetry"]["unverified_element_ids"] == []
-    assert call_counter["count"] == 1
+    assert len(api.llm.sent) == 1
 
-    # 2nd identical call -> Reused from cache (no extra API call)
-    r2 = client.post("/api/analyze", json=payload)
-    assert r2.status_code == 200
-    d2 = r2.json()
+    d2 = api.post("/api/analyze", json=payload).json()
     assert d2["telemetry"]["is_reused"] is True
     assert d2["telemetry"]["model_response_ms"] == 0
-    assert call_counter["count"] == 1
+    assert len(api.llm.sent) == 1  # no extra model call
 
-    # 3rd call with force_fresh=True -> Fresh API call again
-    r3 = client.post("/api/analyze", json={**payload, "force_fresh": True})
-    assert r3.status_code == 200
-    d3 = r3.json()
+    d3 = api.post("/api/analyze", json={**payload, "force_fresh": True}).json()
     assert d3["telemetry"]["is_reused"] is False
-    assert call_counter["count"] == 2
+    assert len(api.llm.sent) == 2
     assert d3["averages"]["session_fresh_calls"] == 2
     assert d3["averages"]["session_total_calls"] == 3
-    assert d3["averages"]["session_avg_model_ms"] == 420.0
+    assert d3["averages"]["session_avg_model_ms"] == 321.0  # reused call excluded
 
+    # The page data reached the model wrapped as untrusted data.
+    user_prompt = api.llm.sent[0][-1]["content"]
+    assert "<observed_page_data>" in user_prompt

@@ -1,0 +1,62 @@
+[
+  {
+    "version_id": "ver_a06ae8a49e9b",
+    "suite_id": "suite_6a0bce7936da",
+    "kind": "plan",
+    "number": 1,
+    "source": "model",
+    "note": "First draft from the model",
+    "inspection_id": "insp_5c4ffc464954",
+    "based_on": null,
+    "approved_at": null,
+    "created_at": "2026-12-14T11:14:43.421020+00:00"
+  },
+  {
+    "version_id": "ver_c38a44d25b17",
+    "suite_id": "suite_6a0bce7936da",
+    "kind": "plan",
+    "number": 2,
+    "source": "tester-edit",
+    "note": "Tester edit",
+    "inspection_id": "insp_5c4ffc464954",
+    "based_on": null,
+    "approved_at": "2026-12-14T11:14:50.010873+00:00",
+    "created_at": "2026-12-14T11:14:46.910901+00:00"
+  },
+  {
+    "version_id": "ver_d9a7e7f59187",
+    "suite_id": "suite_6a0bce7936da",
+    "kind": "plan",
+    "number": 3,
+    "source": "revision",
+    "note": "Revised from v2: TC1: after logging in, also check that the Username field still contains tester",
+    "inspection_id": "insp_5c4ffc464954",
+    "based_on": null,
+    "approved_at": "2026-12-14T11:15:27.673916+00:00",
+    "created_at": "2026-12-14T11:15:24.748077+00:00"
+  },
+  {
+    "version_id": "ver_b1a79b8c9dc9",
+    "suite_id": "suite_6a0bce7936da",
+    "kind": "plan",
+    "number": 4,
+    "source": "repair",
+    "note": "Approved locator repair from rep_1636d571b3a0 (el_004, el_005)",
+    "inspection_id": "insp_597b9e838fb0",
+    "based_on": null,
+    "approved_at": "2026-12-14T11:15:59.318871+00:00",
+    "created_at": "2026-12-14T11:15:58.309228+00:00"
+  },
+  {
+    "version_id": "ver_5b84f95fed41",
+    "suite_id": "suite_6a0bce7936da",
+    "kind": "plan",
+    "number": 5,
+    "source": "restore",
+    "note": "Restored from v3",
+    "inspection_id": "insp_5c4ffc464954",
+    "based_on": null,
+    "approved_at": null,
+    "created_at": "2026-12-14T11:16:20.851481+00:00"
+  }
+]

@@ -1,0 +1,388 @@
+{
+  "inspection_id": "insp_597b9e838fb0",
+  "source_url": "http://127.0.0.1:8001/v2/index.html",
+  "final_url": "http://127.0.0.1:8001/v2/index.html",
+  "page_title": "Practice Portal | Sign in",
+  "scope_selector": "",
+  "visible_only": true,
+  "created_at": "2026-12-14T11:15:50.710965+00:00",
+  "browser_duration_ms": 3237,
+  "screenshot_width": 1280,
+  "screenshot_height": 800,
+  "screenshot_relpath": "storage/runs/insp_597b9e838fb0/screenshot.png",
+  "total_matched_elements": 7,
+  "elements": [
+    {
+      "element_id": "el_001",
+      "tag": "button",
+      "role": "button",
+      "input_type": "",
+      "visible_text": "Reset",
+      "accessible_label": "",
+      "placeholder": "",
+      "element_name": "",
+      "html_id": "reset-top",
+      "data_testid": "",
+      "href": "",
+      "required": false,
+      "disabled": false,
+      "visible": true,
+      "bbox": {
+        "x": 759.2,
+        "y": 177.9,
+        "width": 70.8,
+        "height": 35.0
+      },
+      "recommended_locator": {
+        "strategy": "css_id",
+        "expression": "page.locator(\"#reset-top\")",
+        "match_count": 1,
+        "is_unique": true
+      },
+      "candidate_locators": [
+        {
+          "strategy": "get_by_role",
+          "expression": "page.get_by_role(\"button\", name=\"Reset\", exact=True)",
+          "match_count": 2,
+          "is_unique": false
+        },
+        {
+          "strategy": "get_by_text",
+          "expression": "page.get_by_text(\"Reset\", exact=True)",
+          "match_count": 2,
+          "is_unique": false
+        },
+        {
+          "strategy": "css_id",
+          "expression": "page.locator(\"#reset-top\")",
+          "match_count": 1,
+          "is_unique": true
+        }
+      ]
+    },
+    {
+      "element_id": "el_002",
+      "tag": "input",
+      "role": "textbox",
+      "input_type": "text",
+      "visible_text": "",
+      "accessible_label": "Username",
+      "placeholder": "Enter username",
+      "element_name": "username",
+      "html_id": "username",
+      "data_testid": "",
+      "href": "",
+      "required": false,
+      "disabled": false,
+      "visible": true,
+      "bbox": {
+        "x": 450.0,
+        "y": 249.9,
+        "width": 380.0,
+        "height": 35.0
+      },
+      "recommended_locator": {
+        "strategy": "get_by_role",
+        "expression": "page.get_by_role(\"textbox\", name=\"Username\", exact=True)",
+        "match_count": 1,
+        "is_unique": true
+      },
+      "candidate_locators": [
+        {
+          "strategy": "get_by_role",
+          "expression": "page.get_by_role(\"textbox\", name=\"Username\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "get_by_label",
+          "expression": "page.get_by_label(\"Username\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "get_by_placeholder",
+          "expression": "page.get_by_placeholder(\"Enter username\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "css_id",
+          "expression": "page.locator(\"#username\")",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "css_name",
+          "expression": "page.locator(\"input[name=\\\"username\\\"]\")",
+          "match_count": 1,
+          "is_unique": true
+        }
+      ]
+    },
+    {
+      "element_id": "el_003",
+      "tag": "input",
+      "role": "textbox",
+      "input_type": "password",
+      "visible_text": "",
+      "accessible_label": "Password",
+      "placeholder": "Enter password",
+      "element_name": "password",
+      "html_id": "password",
+      "data_testid": "",
+      "href": "",
+      "required": false,
+      "disabled": false,
+      "visible": true,
+      "bbox": {
+        "x": 450.0,
+        "y": 321.9,
+        "width": 380.0,
+        "height": 35.0
+      },
+      "recommended_locator": {
+        "strategy": "get_by_role",
+        "expression": "page.get_by_role(\"textbox\", name=\"Password\", exact=True)",
+        "match_count": 1,
+        "is_unique": true
+      },
+      "candidate_locators": [
+        {
+          "strategy": "get_by_role",
+          "expression": "page.get_by_role(\"textbox\", name=\"Password\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "get_by_label",
+          "expression": "page.get_by_label(\"Password\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "get_by_placeholder",
+          "expression": "page.get_by_placeholder(\"Enter password\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "css_id",
+          "expression": "page.locator(\"#password\")",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "css_name",
+          "expression": "page.locator(\"input[name=\\\"password\\\"]\")",
+          "match_count": 1,
+          "is_unique": true
+        }
+      ]
+    },
+    {
+      "element_id": "el_004",
+      "tag": "input",
+      "role": "checkbox",
+      "input_type": "checkbox",
+      "visible_text": "",
+      "accessible_label": "Remember me",
+      "placeholder": "",
+      "element_name": "remember",
+      "html_id": "remember",
+      "data_testid": "",
+      "href": "",
+      "required": false,
+      "disabled": false,
+      "visible": true,
+      "bbox": {
+        "x": 454.0,
+        "y": 373.9,
+        "width": 13.0,
+        "height": 13.0
+      },
+      "recommended_locator": {
+        "strategy": "get_by_role",
+        "expression": "page.get_by_role(\"checkbox\", name=\"Remember me\", exact=True)",
+        "match_count": 1,
+        "is_unique": true
+      },
+      "candidate_locators": [
+        {
+          "strategy": "get_by_role",
+          "expression": "page.get_by_role(\"checkbox\", name=\"Remember me\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "get_by_label",
+          "expression": "page.get_by_label(\"Remember me\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "css_id",
+          "expression": "page.locator(\"#remember\")",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "css_name",
+          "expression": "page.locator(\"input[name=\\\"remember\\\"]\")",
+          "match_count": 1,
+          "is_unique": true
+        }
+      ]
+    },
+    {
+      "element_id": "el_005",
+      "tag": "button",
+      "role": "button",
+      "input_type": "",
+      "visible_text": "Sign in",
+      "accessible_label": "",
+      "placeholder": "",
+      "element_name": "login",
+      "html_id": "signin-btn",
+      "data_testid": "",
+      "href": "",
+      "required": false,
+      "disabled": false,
+      "visible": true,
+      "bbox": {
+        "x": 450.0,
+        "y": 408.9,
+        "width": 76.8,
+        "height": 35.0
+      },
+      "recommended_locator": {
+        "strategy": "get_by_role",
+        "expression": "page.get_by_role(\"button\", name=\"Sign in\", exact=True)",
+        "match_count": 1,
+        "is_unique": true
+      },
+      "candidate_locators": [
+        {
+          "strategy": "get_by_role",
+          "expression": "page.get_by_role(\"button\", name=\"Sign in\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "get_by_text",
+          "expression": "page.get_by_text(\"Sign in\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "css_id",
+          "expression": "page.locator(\"#signin-btn\")",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "css_name",
+          "expression": "page.locator(\"button[name=\\\"login\\\"]\")",
+          "match_count": 1,
+          "is_unique": true
+        }
+      ]
+    },
+    {
+      "element_id": "el_006",
+      "tag": "button",
+      "role": "button",
+      "input_type": "",
+      "visible_text": "Reset",
+      "accessible_label": "",
+      "placeholder": "",
+      "element_name": "",
+      "html_id": "reset-bottom",
+      "data_testid": "",
+      "href": "",
+      "required": false,
+      "disabled": false,
+      "visible": true,
+      "bbox": {
+        "x": 759.2,
+        "y": 497.9,
+        "width": 70.8,
+        "height": 35.0
+      },
+      "recommended_locator": {
+        "strategy": "css_id",
+        "expression": "page.locator(\"#reset-bottom\")",
+        "match_count": 1,
+        "is_unique": true
+      },
+      "candidate_locators": [
+        {
+          "strategy": "get_by_role",
+          "expression": "page.get_by_role(\"button\", name=\"Reset\", exact=True)",
+          "match_count": 2,
+          "is_unique": false
+        },
+        {
+          "strategy": "get_by_text",
+          "expression": "page.get_by_text(\"Reset\", exact=True)",
+          "match_count": 2,
+          "is_unique": false
+        },
+        {
+          "strategy": "css_id",
+          "expression": "page.locator(\"#reset-bottom\")",
+          "match_count": 1,
+          "is_unique": true
+        }
+      ]
+    },
+    {
+      "element_id": "el_007",
+      "tag": "a",
+      "role": "link",
+      "input_type": "",
+      "visible_text": "Forgot password?",
+      "accessible_label": "",
+      "placeholder": "",
+      "element_name": "",
+      "html_id": "forgot-link",
+      "data_testid": "",
+      "href": "#forgot",
+      "required": false,
+      "disabled": false,
+      "visible": true,
+      "bbox": {
+        "x": 450.0,
+        "y": 548.9,
+        "width": 125.6,
+        "height": 21.0
+      },
+      "recommended_locator": {
+        "strategy": "get_by_role",
+        "expression": "page.get_by_role(\"link\", name=\"Forgot password?\", exact=True)",
+        "match_count": 1,
+        "is_unique": true
+      },
+      "candidate_locators": [
+        {
+          "strategy": "get_by_role",
+          "expression": "page.get_by_role(\"link\", name=\"Forgot password?\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "get_by_text",
+          "expression": "page.get_by_text(\"Forgot password?\", exact=True)",
+          "match_count": 1,
+          "is_unique": true
+        },
+        {
+          "strategy": "css_id",
+          "expression": "page.locator(\"#forgot-link\")",
+          "match_count": 1,
+          "is_unique": true
+        }
+      ]
+    }
+  ]
+}

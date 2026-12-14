@@ -1,0 +1,98 @@
+--- plan v3
++++ plan v4
+@@ -11,17 +11,17 @@
+       "steps": [
+         {
+           "action": "fill",
+-          "element_id": "el_001",
++          "element_id": "el_002",
+           "value": "tester"
+         },
+         {
+           "action": "fill",
+-          "element_id": "el_002",
++          "element_id": "el_003",
+           "value": "secret123"
+         },
+         {
+           "action": "click",
+-          "element_id": "el_004",
++          "element_id": "el_005",
+           "value": ""
+         }
+       ],
+@@ -34,7 +34,7 @@
+         },
+         {
+           "kind": "value_equals",
+-          "element_id": "el_001",
++          "element_id": "el_002",
+           "value": "tester",
+           "basis": "tester"
+         }
+@@ -50,17 +50,17 @@
+       "steps": [
+         {
+           "action": "fill",
+-          "element_id": "el_001",
++          "element_id": "el_002",
+           "value": "wronguser"
+         },
+         {
+           "action": "fill",
+-          "element_id": "el_002",
++          "element_id": "el_003",
+           "value": "wrongpass"
+         },
+         {
+           "action": "click",
+-          "element_id": "el_004",
++          "element_id": "el_005",
+           "value": ""
+         }
+       ],
+@@ -83,7 +83,7 @@
+       "steps": [
+         {
+           "action": "click",
+-          "element_id": "el_004",
++          "element_id": "el_005",
+           "value": ""
+         }
+       ],
+@@ -106,30 +106,30 @@
+       "steps": [
+         {
+           "action": "fill",
+-          "element_id": "el_001",
++          "element_id": "el_002",
+           "value": "someuser"
+         },
+         {
+           "action": "fill",
+-          "element_id": "el_002",
++          "element_id": "el_003",
+           "value": "somepass"
+         },
+         {
+           "action": "click",
+-          "element_id": "el_005",
++          "element_id": "el_006",
+           "value": ""
+         }
+       ],
+       "expectations": [
+         {
+           "kind": "value_equals",
+-          "element_id": "el_001",
++          "element_id": "el_002",
+           "value": "",
+           "basis": "requirement"
+         },
+         {
+           "kind": "value_equals",
+-          "element_id": "el_002",
++          "element_id": "el_003",
+           "value": "",
+           "basis": "requirement"
+         }

@@ -1,0 +1,46 @@
+--- code v2
++++ code v3
+@@ -34,7 +34,7 @@
+ # ===== pages/practice_portal_sign_in_page.py =====
+ """Page object for 'Practice Portal | Sign in'.
+ 
+-Generated from inspection insp_5c4ffc464954. Every locator below was
++Generated from inspection insp_597b9e838fb0. Every locator below was
+ observed on that page and matched exactly one element.
+ """
+ 
+@@ -44,18 +44,18 @@
+ 
+ 
+ class PracticePortalSignInPage(BasePage):
+-    URL = 'http://127.0.0.1:8001/v1/index.html'
++    URL = 'http://127.0.0.1:8001/v2/index.html'
+ 
+     def __init__(self, page: Page):
+         super().__init__(page)
+-        # el_001: <input> 'Username'
++        # el_002: <input> 'Username'
+         self.username_input = page.get_by_role("textbox", name="Username", exact=True)
+-        # el_002: <input> 'Password'
++        # el_003: <input> 'Password'
+         self.password_input = page.get_by_role("textbox", name="Password", exact=True)
+-        # el_004: <button> 'Log in'
+-        self.log_in_button = page.get_by_role("button", name="Log in", exact=True)
+-        # el_005: <button> 'Reset'
+-        self.reset_button = page.get_by_role("button", name="Reset", exact=True)
++        # el_005: <button> 'Sign in'
++        self.log_in_button = page.get_by_role("button", name="Sign in", exact=True)
++        # el_006: <button> 'Reset'
++        self.reset_button = page.locator("#reset-bottom")
+ 
+     def fill_username_input(self, value: str):
+         self.username_input.fill(value)
+@@ -70,7 +70,7 @@
+         self.reset_button.click()
+ 
+ # ===== tests/test_practice_login_demo.py =====
+-"""Tests for suite 'Practice login (demo)', generated from approved plan v3.
++"""Tests for suite 'Practice login (demo)', generated from approved plan v4.
+ 
+ Each test function follows one approved test case. Locators live in the page object.
+ """

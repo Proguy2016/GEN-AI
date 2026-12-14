@@ -1,18 +1,20 @@
 """Regression test: webpage- and model-derived text must never become live HTML in the UI.
 
-Loads the real static/index.html + static/app.js in headless Chromium with the API mocked,
-renders an inspection and a model analysis whose every text field carries an injection
-payload, and checks that nothing executed and the payloads appear only as plain text.
+Uses the pytest-playwright `page` fixture (Lab 3) to load the real static/index.html and
+static/js modules with every /api call answered by page.route. It renders an inspection, a
+model analysis and a whole test suite (plan, code, run results) whose text fields carry
+injection payloads, and checks that nothing executed and the payloads appear only as text.
 """
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-sync_api = pytest.importorskip("playwright.sync_api")
+pytest.importorskip("pytest_playwright")
+
+pytestmark = pytest.mark.ui
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 ORIGIN = "http://app.test"
@@ -102,43 +104,74 @@ def _route(route) -> None:
         route.fulfill(path=str(STATIC / path[len("/static/"):]))
     elif path.startswith("/api/telemetry"):
         route.fulfill(json=TELEMETRY_LOG)
-    elif path == "/api/inspections":
+    elif path in ("/api/inspections", "/api/suites"):
         route.fulfill(json=[])
     elif path == "/api/config":
-        route.fulfill(json={"configured_model": "m", "api_key_configured": True})
+        route.fulfill(json={"config": {"llm_model": "m", "api_key_configured": True}, "averages": {}})
     else:
-        route.fulfill(status=404, body="")
+        route.fulfill(status=404, json={"detail": "not mocked"})
 
 
-def test_ui_renders_hostile_page_and_model_text_as_plain_text() -> None:
-    try:
-        pw = sync_api.sync_playwright().start()
-        browser = pw.chromium.launch(headless=True)
-    except Exception as exc:  # browser not installed on this machine
-        pytest.skip(f"Chromium not available: {exc}")
-    try:
-        page = browser.new_page()
-        page.route(f"{ORIGIN}/**", _route)
-        page.goto(f"{ORIGIN}/")
-        page.wait_for_load_state("networkidle")
+def _assert_nothing_injected(page) -> None:
+    assert page.evaluate("window.__xss") is None
+    assert page.locator("#injected, #injected2").count() == 0
+    assert page.locator("main img[src='x'], main script").count() == 0
 
-        page.evaluate(f"loadInspectionIntoUI({json.dumps(RECORD)})")
-        page.evaluate(f"renderAnalysisResult({json.dumps(ANALYSIS)})")
-        page.wait_for_load_state("networkidle")
 
-        # Nothing executed and no injected element exists anywhere in the document.
-        assert page.evaluate("window.__xss") is None
-        assert page.locator("#injected, #injected2").count() == 0
-        assert page.locator("main img[src='x'], main script").count() == 0
+@pytest.fixture
+def hostile_suite(api, plan_dict) -> dict:
+    """A real suite state from the API, built from a plan whose text is hostile."""
+    plan_dict["summary"] = "Summary " + P
+    plan_dict["cases"][0]["title"] = "Title " + P
+    plan_dict["cases"][0]["steps"][0]["value"] = "value " + Q
+    plan_dict["clarifying_questions"] = ["Ask " + Q]
+    plan_dict["assumptions"] = ["Assume " + P]
+    api.llm.replies.append(plan_dict)
+    state = api.post("/api/suites", json={
+        "inspection_id": "insp_aaaaaaaaaaaa", "name": "Suite " + P, "testing_goal": "Goal " + Q,
+        "requirements_text": "R1: Req " + P + "\nR2: Reset " + Q,
+    }).json()
+    sid = state["suite"]["suite_id"]
+    api.post(f"/api/suites/{sid}/plan/approve",
+             json={"version": 1, "acknowledge_open_questions": True})
+    state = api.post(f"/api/suites/{sid}/code/generate").json()
+    api.post(f"/api/suites/{sid}/code/approve", json={"version": state["code"]["version"]["number"]})
+    api.run_outcomes["test_tc1_title_img_src_x_onerror_window"] = "failed"
+    state = api.post(f"/api/suites/{sid}/runs", json={}).json()
+    result = state["runs"][0]["results"][0]
+    result["failure_message"] = "AssertionError " + P
+    result["failure_details"] = "Trace " + Q
+    return state
 
-        # The payloads are shown to the tester as literal text.
-        attr_line = page.locator("#elements-tbody .attr-line").last.inner_text()
-        assert '<img src=x onerror="window.__xss=1">' in attr_line
-        assert "<script>" in page.locator("#out-questions").inner_text()
-        assert "<img" in page.locator("#out-observations").inner_text()
 
-        # Attribute values were not broken out of: data-eid holds the raw id string.
-        assert page.locator("#elements-tbody tr").first.get_attribute("data-eid") == RECORD["elements"][0]["element_id"]
-    finally:
-        browser.close()
-        pw.stop()
+def test_ui_renders_hostile_page_and_model_text_as_plain_text(page) -> None:
+    page.route(f"{ORIGIN}/**", _route)
+    page.goto(f"{ORIGIN}/")
+    page.wait_for_load_state("networkidle")
+
+    page.evaluate("(record) => window.app.showInspection(record)", RECORD)
+    page.evaluate("(resp) => window.app.renderAnalysis(resp)", ANALYSIS)
+    _assert_nothing_injected(page)
+
+    # The payloads are shown to the tester as literal text.
+    attr_line = page.locator("#elements-tbody .attr-line").last.inner_text()
+    assert '<img src=x onerror="window.__xss=1">' in attr_line
+    assert "<script>" in page.locator("#out-questions").inner_text()
+    assert "<img" in page.locator("#out-observations").inner_text()
+
+    # Attribute values were not broken out of: data-eid holds the raw id string.
+    assert page.locator("#elements-tbody tr").first.get_attribute("data-eid") == RECORD["elements"][0]["element_id"]
+
+
+@pytest.mark.parametrize("stage", ["design", "code", "run", "usage"])
+def test_ui_renders_hostile_suite_text_as_plain_text(page, hostile_suite, stage) -> None:
+    page.route(f"{ORIGIN}/**", _route)
+    page.goto(f"{ORIGIN}/")
+    page.wait_for_load_state("networkidle")
+
+    page.evaluate("(s) => window.app.setSuite(s)", hostile_suite)
+    page.evaluate("(stage) => window.app.goTo(stage)", stage)
+    page.wait_for_load_state("networkidle")
+    _assert_nothing_injected(page)
+    if stage == "design":
+        assert '<img src=x onerror="window.__xss=1">' in page.locator("main").inner_text()

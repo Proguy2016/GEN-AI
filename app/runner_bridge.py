@@ -1,8 +1,17 @@
-"""Subprocess bridge isolating browser automation from the core FastAPI server."""
+"""Starts the isolated runner processes. The FastAPI app never drives a browser itself.
+
+- run_isolated_inspection(): runner/inspect_worker.py inspects one page.
+- run_isolated_tests():      runner/pytest_worker.py runs approved generated tests.
+
+Both use subprocess.run with shell=False, an environment without secrets, a dedicated
+working folder, and a hard timeout.
+"""
 
 from __future__ import annotations
 
 import json
+import re
+import shutil
 import subprocess
 import sys
 import uuid
@@ -15,6 +24,10 @@ from app.security import build_sanitized_runner_env, validate_target_url
 
 
 WORKER_SCRIPT = PROJECT_ROOT / "runner" / "inspect_worker.py"
+TEST_WORKER_SCRIPT = PROJECT_ROOT / "runner" / "pytest_worker.py"
+RUNNER_CONFTEST = PROJECT_ROOT / "runner" / "test_support" / "conftest.py"
+TEST_NAME_RE = re.compile(r"^test_[a-z0-9_]{1,120}$")
+GENERATED_FILE_RE = re.compile(r"^(pages/(?!conftest)[a-z0-9_]+|tests/test_[a-z0-9_]+)\.py$")
 
 
 class RunnerExecutionError(RuntimeError):
@@ -94,3 +107,69 @@ def run_isolated_inspection(
         total_matched_elements=int(raw_result.get("total_matched_elements", len(elements))),
         elements=elements,
     )
+
+
+def run_isolated_tests(
+    run_id: str,
+    files: dict[str, str],
+    selected_tests: list[str],
+    allowed_hosts: list[str],
+    settings: Settings,
+) -> dict:
+    """Write the approved code into a fresh run folder and run pytest there.
+
+    Returns the worker's result.json content: exit code, test duration, per-test results.
+    """
+    run_dir: Path = settings.test_runs_dir / run_id
+    if run_dir.exists():
+        raise RunnerExecutionError(f"Run folder {run_id} already exists.")
+    run_dir.mkdir(parents=True)
+
+    # 1. Generated files (paths re-checked here: the only writes are inside run_dir).
+    for path, source in files.items():
+        if not GENERATED_FILE_RE.match(path):
+            raise RunnerExecutionError(f"Refusing to write unexpected file '{path}'.")
+        target = run_dir / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(source, encoding="utf-8")
+    (run_dir / "pages" / "__init__.py").touch()
+
+    # 2. Runner-owned support files: conftest (target guard + screenshots), pytest.ini
+    #    (makes this folder the pytest root) and the allowed hosts for the guard.
+    shutil.copyfile(RUNNER_CONFTEST, run_dir / "conftest.py")
+    (run_dir / "pytest.ini").write_text("[pytest]\ntestpaths = tests\n", encoding="utf-8")
+    (run_dir / "runner_config.json").write_text(
+        json.dumps({"allowed_hosts": allowed_hosts}), encoding="utf-8"
+    )
+
+    for name in selected_tests:
+        if not TEST_NAME_RE.match(name):
+            raise RunnerExecutionError(f"Invalid test name '{name}'.")
+    worker_input = {
+        "selected_tests": selected_tests,
+        "headed": True,  # the brief asks for a visible browser
+        "slowmo_ms": settings.test_slowmo_ms,
+    }
+
+    try:
+        completed = subprocess.run(
+            [sys.executable, str(TEST_WORKER_SCRIPT)],
+            input=json.dumps(worker_input),
+            cwd=str(run_dir),
+            env=build_sanitized_runner_env(),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            shell=False,
+            timeout=settings.test_timeout_sec,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RunnerExecutionError(f"Test run timed out after {settings.test_timeout_sec}s.") from exc
+
+    result_file = run_dir / "result.json"
+    if not result_file.is_file():
+        detail = (completed.stderr or completed.stdout or "no output").strip()[-1500:]
+        raise RunnerExecutionError(f"Test runner failed before writing results: {detail}")
+    result = json.loads(result_file.read_text(encoding="utf-8"))
+    result["runner_output"] = (completed.stdout or "")[-6000:]
+    return result

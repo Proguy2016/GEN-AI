@@ -1,4 +1,8 @@
-"""Pydantic data models shared across API routes, storage, runner, and Gemini client."""
+"""Pydantic data models shared by the API routes, storage, runner and model client.
+
+Phase 1 models (inspection, analysis, telemetry) come first; Phase 2 workflow models
+(suites, versions, test runs, maintenance) follow further down.
+"""
 
 from __future__ import annotations
 
@@ -142,6 +146,7 @@ class LLMCallTelemetry(BaseModel):
     """Feasibility & visibility telemetry recorded per Gemini call."""
 
     call_id: str
+    purpose: str = "analysis"  # analysis | test_design | test_revision
     inspection_id: str
     source_url: str
     created_at: str
@@ -174,3 +179,107 @@ class AnalyzeResponse(BaseModel):
     analysis: GroundedAnalysis
     telemetry: LLMCallTelemetry
     averages: LatencyAverages
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: test suites, versioned artifacts, test runs and maintenance
+# ---------------------------------------------------------------------------
+
+
+class Suite(BaseModel):
+    """A group of test cases for one inspected page, plus the tester's requirements."""
+
+    suite_id: str
+    name: str
+    source_url: str
+    baseline_inspection_id: str  # inspection the current plan is grounded in
+    testing_goal: str
+    requirements_text: str
+    created_at: str
+
+
+class ArtifactVersion(BaseModel):
+    """One stored version of a test plan ("plan") or of the generated code ("code").
+
+    content is JSON text: a TestPlan for plans, {"files": {path: source}} for code.
+    Versions are never edited in place; every change (model draft, tester edit, repair,
+    restore) appends a new version, so the history stays auditable.
+    """
+
+    version_id: str
+    suite_id: str
+    kind: Literal["plan", "code"]
+    number: int
+    content: str
+    source: str  # model | revision | tester-edit | generated | repair | restore
+    note: str = ""
+    inspection_id: str
+    based_on: int | None = None  # for code: the plan version it was generated from
+    approved_at: str | None = None
+    created_at: str
+
+
+class TestResult(BaseModel):
+    __test__ = False  # not a pytest test class
+
+    test_name: str
+    case_id: str
+    outcome: Literal["passed", "failed", "error", "skipped"]
+    duration_ms: int
+    failure_message: str = ""
+    failure_details: str = ""
+    screenshot: str = ""  # file name inside the run folder
+
+
+class TestRunRecord(BaseModel):
+    __test__ = False
+
+    run_id: str
+    suite_id: str
+    code_version: int
+    plan_version: int
+    selected_cases: list[str]
+    status: Literal["passed", "failed", "error"]
+    test_duration_ms: int  # browser/test execution time, kept apart from model time
+    created_at: str
+    results: list[TestResult] = Field(default_factory=list)
+    runner_output: str = ""
+
+
+class AttributeChange(BaseModel):
+    field: str
+    old: str
+    new: str
+
+
+class MatchCandidate(BaseModel):
+    element_id: str
+    score: float
+    summary: str
+    changes: list[AttributeChange] = Field(default_factory=list)
+    locator: CandidateLocator | None = None
+
+
+class ElementChange(BaseModel):
+    """What happened to one element that the approved plan depends on."""
+
+    old_element_id: str
+    old_summary: str
+    old_locator: str
+    status: Literal["unchanged", "changed", "ambiguous", "removed"]
+    explanation: str
+    proposed_element_id: str = ""
+    candidates: list[MatchCandidate] = Field(default_factory=list)
+    affected_cases: list[str] = Field(default_factory=list)
+
+
+class MaintenanceReport(BaseModel):
+    report_id: str
+    suite_id: str
+    old_inspection_id: str
+    new_inspection_id: str
+    plan_version: int
+    created_at: str
+    changes: list[ElementChange] = Field(default_factory=list)
+    new_elements: list[str] = Field(default_factory=list)  # observed now, not used by the plan
+    applied_at: str | None = None
