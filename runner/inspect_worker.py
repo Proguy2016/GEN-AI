@@ -226,6 +226,30 @@ def _read_png_dimensions(path: Path) -> tuple[int, int]:
     return int(width), int(height)
 
 
+def _wait_until_layout_settles(page: Page, max_wait_ms: int = 8000) -> None:
+    """Wait until the page stops moving before measuring element positions.
+
+    Fonts, stylesheets and images keep arriving after DOMContentLoaded and can
+    shift everything below them, so boxes measured too early do not line up
+    with the screenshot. We wait for the load event and web fonts, then until
+    the page height is the same on three checks in a row. Each wait is capped,
+    so a page that never settles still gets inspected.
+    """
+    deadline = time.monotonic() + max_wait_ms / 1000
+    try:
+        page.wait_for_load_state("load", timeout=max_wait_ms)
+        page.evaluate("() => document.fonts ? document.fonts.ready.then(() => true) : true")
+    except Exception:
+        pass  # a slow asset should not stop the inspection
+
+    last_height, stable_checks = -1, 0
+    while stable_checks < 3 and time.monotonic() < deadline:
+        height = page.evaluate("() => document.documentElement.scrollHeight")
+        stable_checks = stable_checks + 1 if height == last_height else 0
+        last_height = height
+        page.wait_for_timeout(150)
+
+
 def _host_matches_target(candidate_host: str, base_host: str, extra_hosts: list[str]) -> bool:
     cand = candidate_host.lower()
     base = base_host.lower()
@@ -387,7 +411,7 @@ def main() -> int:
             context.route("**/*", enforce_origin_guard)
 
             page.goto(url, wait_until="domcontentloaded", timeout=35000)
-            page.wait_for_timeout(400)
+            _wait_until_layout_settles(page)
 
             extracted = page.evaluate(
                 DOM_EXTRACT_JS,

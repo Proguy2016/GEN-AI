@@ -145,7 +145,9 @@ function screenshot(record) {
   const layer = h("div", { id: "box-layer" });
   const img = h("img", { src: `/api/runs/${record.inspection_id}/screenshot`, alt: `Screenshot of ${record.page_title || record.final_url}` });
   img.addEventListener("load", drawBoxes);
-  return h("div", { class: "shot", id: "shot" }, img, layer);
+  // The frame is exactly the image's size, so box percentages match the full-page
+  // screenshot even when the outer .shot only shows part of it and scrolls.
+  return h("div", { class: "shot", id: "shot" }, h("div", { class: "shot-frame" }, img, layer));
 }
 
 function drawBoxes() {
@@ -159,6 +161,15 @@ function drawBoxes() {
     class: `box ${el.element_id === hoveredId ? "hovered" : "selected"}`,
     style: `left:${(el.bbox.x / width) * 100}%;top:${(el.bbox.y / height) * 100}%;width:${(el.bbox.width / width) * 100}%;height:${(el.bbox.height / height) * 100}%`,
   }, h("span", {}, el.element_id))));
+  // Keep the hovered element in view inside the scrolling screenshot.
+  const hovered = layer.querySelector(".box.hovered");
+  const shot = document.getElementById("shot");
+  if (hovered && shot) {
+    const top = hovered.offsetTop, bottom = top + hovered.offsetHeight;
+    if (top < shot.scrollTop || bottom > shot.scrollTop + shot.clientHeight) {
+      shot.scrollTop = Math.max(0, top - shot.clientHeight / 3);
+    }
+  }
 }
 
 // ---- Phase 1: ask the model about the selected elements ----
