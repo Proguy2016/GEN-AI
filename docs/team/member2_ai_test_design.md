@@ -428,24 +428,25 @@ These files are instructions in plain English for the model, so this section exp
 | L101-102 | If so, keep that ID (upper-cased) and its text. |
 | L103-107 | Otherwise number it `R1`, `R2`...; the `while` loop skips any number the tester already used, so `R3` is never overwritten. |
 | L108 | Return the dictionary. |
-| L111-114 | `audit_plan(plan, inspection, requirement_ids)` returns a list of issues. |
-| L115 | A dictionary from element ID to element, for fast look-ups. |
-| L116 | The issue list. |
-| L118-122 | Two small helpers that add an error or a warning. |
-| L124-125 | A plan with no cases is an error. |
-| L127-132 | Duplicate case IDs are an error (versions and results are matched by case ID). |
-| L134-136 | Every cited requirement must exist: Lab 6 RAG's citation audit. |
-| L137-138 | A case with no steps gets a warning: it only checks the page as it loads, which can be fine. |
-| L139-140 | A case with no expected results is an error: a test that checks nothing proves nothing. |
-| L142-147 | For each step (numbered from 1 for friendly messages): the element must have been observed. If not, report it and skip the remaining checks for that step (`continue`). |
-| L148-149 | The action must make sense for the element's tag. |
-| L150-151 | `fill` and `select_option` need a value. |
-| L152-161 | The element must have a working, **unique** locator. An action on a locator that matches 3 elements would click "one of them", which is ambiguous, so it is an error. |
-| L163-172 | For each expected result: element checks need an observed element with a unique locator; checks that need a value must have one. |
-| L173-178 | Every `assumption` gets a warning that shows the guessed value, asking the tester to confirm or correct it. |
-| L179 | Return the issues. |
-| L182-188 | `referenced_element_ids(plan)`: every element the plan touches. Member 3's code generator and Member 4's maintenance use it. |
-| L191-198 | `cases_using_elements(plan, element_ids)`: the cases that touch any of the given elements. `\|` joins two sets and `&` keeps what both share. After a repair, Member 4 uses this to know which tests to rerun. |
+| L111-117 | `case_id_slug(case_id)`: the case-ID part of a generated test name: lower-case letters and digits, the first two words joined with `_` (`TC-1` and `TC_1` both become `tc_1`; `TC1` becomes `tc1`). Member 3's `name_for_test` uses it, and so does the audit below. |
+| L120-123 | `audit_plan(plan, inspection, requirement_ids)` returns a list of issues. |
+| L124 | A dictionary from element ID to element, for fast look-ups. |
+| L125 | The issue list. |
+| L127-131 | Two small helpers that add an error or a warning. |
+| L133-134 | A plan with no cases is an error. |
+| L136-149 | Case-ID checks. `seen_slugs` remembers which case first produced each slug. Errors: a duplicate case ID (results are matched by case ID); an ID with no letters or digits (it would give an empty name part); and two different IDs with the same slug, such as `TC-1` and `TC_1`, which would give their tests the same name so one test would silently replace the other. `setdefault` records a slug only the first time. |
+| L151-153 | Every cited requirement must exist: Lab 6 RAG's citation audit. |
+| L154-155 | A case with no steps gets a warning: it only checks the page as it loads, which can be fine. |
+| L156-157 | A case with no expected results is an error: a test that checks nothing proves nothing. |
+| L159-164 | For each step (numbered from 1 for friendly messages): the element must have been observed. If not, report it and skip the remaining checks for that step (`continue`). |
+| L165-166 | The action must make sense for the element's tag. |
+| L167-168 | `fill` and `select_option` need a value. |
+| L169-178 | The element must have a working, **unique** locator. An action on a locator that matches 3 elements would click "one of them", which is ambiguous, so it is an error. |
+| L180-189 | For each expected result: element checks need an observed element with a unique locator; checks that need a value must have one. |
+| L190-195 | Every `assumption` gets a warning that shows the guessed value, asking the tester to confirm or correct it. |
+| L196 | Return the issues. |
+| L199-205 | `referenced_element_ids(plan)`: every element the plan touches. Member 3's code generator and Member 4's maintenance use it. |
+| L208-215 | `cases_using_elements(plan, element_ids)`: the cases that touch any of the given elements. `\|` joins two sets and `&` keeps what both share. After a repair, Member 4 uses this to know which tests to rerun. |
 
 ### 5.8 `app/schemas.py`, lines 99-143
 

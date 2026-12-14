@@ -119,7 +119,8 @@ The general basics (imports, type hints, functions, classes, decorators, f-strin
 
 1. **Syntax.** Every file must parse with `ast.parse`.
 2. **Safety.** Walk the syntax tree and reject dangerous things: imports other than `re`, `pytest`, `playwright.sync_api` and our own `pages`; calls such as `eval`, `exec`, `open`; Playwright features that run JavaScript, upload files, change routing or reach other hosts (`evaluate`, `route`, `set_input_files`, `context`...); pytest features that could replace our runner's fixtures (`fixture`, `usefixtures`, hooks named `pytest_...`); and any `http(s)://` URL outside the approved hosts.
-3. **Locators.** Every locator in the code must be one Member 1 *observed*, and it must have matched exactly one element.
+3. **Locators.** Every locator in the code must be one Member 1 *observed*, and it must have matched exactly one element. Locators must be built straight from `page` (or `self.page`): a locator behind another name (`p = page; p.locator(...)`) or chained from another locator cannot be checked, so it is rejected.
+4. **Structure.** Every test must check something, with `expect(...).to_...()` or a real `assert`, and no two tests may share a name. A test that checks nothing always passes, and two tests with one name mean Python silently keeps only the last.
 
 This matters because the tester can **edit** the code during review. Gate 2 checks the edited code with the same rules.
 
@@ -152,7 +153,7 @@ Our layout is the normal pytest-playwright layout:
 **You own:**
 
 - **Code generation** (`app/code_generator.py`): plan to Page Object Model code.
-- **Code validation** (`app/code_validator.py`): syntax, safety and locator checks.
+- **Code validation** (`app/code_validator.py`): syntax, safety, locator and structure checks.
 - **Execution**: starting the run (`app/runner_bridge.py`, second half), the custom runner (`runner/pytest_worker.py`), and the runner's own `conftest.py`.
 - **The result shapes** in `schemas.py` (`TestResult`, `TestRunRecord`).
 - **The routes** for generating, editing and approving code (Gate 2), running tests, and fetching run screenshots.
@@ -216,11 +217,11 @@ This is real output of `generate_code` for the sample login page and two-case pl
 
 ### 4.7 Result shapes: `app/schemas.py` (lines 222-246)
 
-@@code app/schemas.py 222-246@@
+@@code app/schemas.py 222-247@@
 
 ### 4.8 The routes: `app/main.py` (code review with Gate 2, execution)
 
-@@code app/main.py 477-613@@
+@@code app/main.py 477-621@@
 
 ## 5. Explanation of the code
 
@@ -258,7 +259,7 @@ This is real output of `generate_code` for the sample login page and two-case pl
 | L75-78 | `single_line(text, limit=90)`: collapse all whitespace, including line breaks, into single spaces and cut to `limit`. Used for comments and docstrings in generated code. A line break inside a comment would end the comment, and the next line would be *code*, so removing line breaks closes that door. |
 | L81-86 | `page_class_name`: the first 4 words of the page title, each capitalised, joined, plus `Page` (`Practice Portal \| Sign in` becomes `PracticePortalSignInPage`). No usable words: `Target`. A class name cannot start with a digit, so prefix `Page` if needed. |
 | L89-91 | `page_module_name`: `CamelCase` to `snake_case` for the file name. The regex `(?<!^)(?=[A-Z])` matches the empty spot before every capital letter except at the very start, and `re.sub` puts `_` there. |
-| L94-97 | `name_for_test(case)`: `test_` + the case ID + the title, all slugified (`test_tc1_valid_login_shows_welcome`). Starting with the case ID lets results be mapped back to cases (`main.case_for_test`). `rstrip("_")` drops a trailing underscore; an empty name becomes `test_case`. |
+| L94-97 | `name_for_test(case)`: `test_` + the case ID (through Member 2's `case_id_slug`, so `TC-1` becomes `tc_1`) + the title, all slugified (`test_tc1_valid_login_shows_welcome`). Member 2's plan audit refuses two case IDs with the same slug, so two tests can never get the same name. Starting with the case ID lets results be mapped back to cases (`main.case_for_test`). `rstrip("_")` drops a trailing underscore; an empty name becomes `test_case`. |
 | L100-107 | `element_attribute_names(elements, keep_names=None)`: a readable attribute name for each element (`username_input`). The docstring explains `keep_names`: a repair (Member 4) can keep the old names so the diff shows only the changed locator. |
 | L108-109 | The result, and the names already used. |
 | L110-115 | If a kept name was given for this element and is still free, use it and move on. |
@@ -325,44 +326,56 @@ Reading the example from top to bottom: the page object's comment lines (`# el_0
 
 | Lines | What they do |
 |---|---|
-| L1-8 | Docstring: the three checks; Gate 2 needs all three to pass. |
-| L12-17 | Imports: `ast`, regex, `Literal`, `urlparse`, Pydantic. |
-| L19 | The inspection model. |
-| L21-22 | `FILE_PATH_RE`: allowed file names: `pages/<name>.py` (but not `pages/conftest.py`: `(?!conftest)` is a *negative lookahead*, "not followed by conftest") or `tests/test_<name>.py`. Lower-case letters, digits and `_` only, so no `..` or other folders. |
-| L23 | `ALLOWED_IMPORTS`: the only modules a test may import. |
-| L24-27 | `FORBIDDEN_NAMES`: built-in functions that could run text as code (`eval`, `exec`, `compile`, `__import__`), read files (`open`), poke at hidden internals (`getattr`, `globals`...), or wait for input. |
-| L28-38 | `FORBIDDEN_ATTRIBUTES`: methods that are forbidden after a dot. Playwright ones that run JavaScript, change routing (which could undo our host guard), make raw requests, upload files, reach the context or browser, take screenshots elsewhere, or replace the page's content. pytest ones that could load other modules or replace the runner's fixtures (`fixture`, `usefixtures`, `main`...). |
-| L39-42 | `LOCATOR_METHODS`: the method names that create locators; their calls get checked against the inspection. |
-| L43 | `PAGE_LEVEL_LOCATORS`: `page.locator('body')` is allowed without being observed, because it means "the whole page" (used by `body()`). |
-| L46-52 | `LocatorCheck`: the result for one locator in the code: where, which expression, and a status (`verified`, `not_unique`, `not_observed`, `page_level`), plus the element and count. |
-| L55-60 | `ValidationReport`: `ok`, three lists of errors, and every locator check (shown to the tester on the Review page). |
-| L63-69 | `normalize_expression`: two pieces of code can mean the same thing but be written differently (`"Login"` vs `'Login'`, extra spaces). Parsing to an AST and printing it back (`ast.unparse`) writes both the same way, so they compare equal. If it cannot be parsed, it is just trimmed. |
-| L72-80 | `build_locator_index(inspection)`: a dictionary from every observed candidate locator (normalised) to its element and match count. `setdefault` keeps the first entry if two elements share an expression. |
-| L83-85 | `_host_allowed(url, allowed_hosts)`: is this URL's host in the allowed set? |
-| L88-90 | `_check_safety(path, tree, allowed_hosts)`: walk *every* node of the syntax tree. |
-| L91-92 | Where the node is, for the message (`tests/test_x.py:12`). `getattr(node, "lineno", 0)` reads the line number if the node has one. This is the validator's own code, so it may use `getattr`. |
-| L93-96 | `import x`: refuse anything not allowed. |
-| L97-103 | `from x import y`: the module must be allowed or be our `pages` package; relative imports (`from . import ...`, `node.level` above 0) are refused; and forbidden names, or `*` (import everything), are refused. |
-| L104-105 | A function named `pytest_...` is a pytest *hook* that could change how pytest runs; refused. |
-| L106-107 | A forbidden built-in name anywhere (as a call, or even as a value): refused. |
-| L108-112 | Any `.__something` attribute (a door into Python's internals) is refused, except `__init__` for `super().__init__`; any forbidden attribute is refused. |
-| L113-114 | `global` and `nonlocal` statements are refused (no reason for a test to change outside variables). |
-| L115-117 | Any text constant that starts with `http://` or `https://` must point at an allowed host. A test cannot quietly visit another site. |
-| L118 | Return the errors. |
-| L121-123 | `_locator_calls(tree)`: find every locator call in the code. It is a *generator* (it `yield`s results one at a time). |
-| L124-128 | Look only at calls of the form `<something>.<locator method>(...)`. |
-| L129-134 | The `<something>` must be `page` or `self.page`. |
-| L135-140 | Rebuild the call as `page.<method>(...)` (so `self.page.locator(x)` and `page.locator(x)` compare the same), print it in normal form with `ast.unparse`, and yield the line number and expression. |
-| L143-146 | `validate_code(files, inspection, allowed_hosts)`: start a failing report, build the index, and allow the given hosts plus the inspected page's own host. |
-| L148-149 | There must be at least one test file. |
-| L151-154 | For each file, in a stable order: its path must be allowed (`pages/__init__.py` is a special case). A bad name is a safety error, and the file is not examined further. |
-| L155-159 | **Syntax check**: parse the file; a `SyntaxError` is recorded with its line and message. |
-| L161 | **Safety check**. |
-| L163-168 | **Locator check**: `page.locator('body')` is recorded as page-level and accepted. |
-| L169-174 | Not found in the index: `not_observed`, an error. |
-| L175-181 | Found: `verified` if it matched exactly one element, otherwise `not_unique` and an error. |
-| L182-185 | Record the check either way, so the UI can show every locator with its status. |
-| L187-188 | `ok` is true only if all three error lists are empty. Return the report. |
+| L1-11 | Docstring: the four checks (syntax, safety, locators, structure); Gate 2 needs all four to pass. |
+| L15-20 | Imports: `ast`, regex, `Literal`, `urlparse`, Pydantic. |
+| L22 | The inspection model. |
+| L24-25 | `FILE_PATH_RE`: allowed file names: `pages/<name>.py` (but not `pages/conftest.py`: `(?!conftest)` is a *negative lookahead*, "not followed by conftest") or `tests/test_<name>.py`. Lower-case letters, digits and `_` only, so no `..` or other folders. |
+| L26 | `ALLOWED_IMPORTS`: the only modules a test may import. |
+| L27-30 | `FORBIDDEN_NAMES`: built-in functions that could run text as code (`eval`, `exec`, `compile`, `__import__`), read files (`open`), poke at hidden internals (`getattr`, `globals`...), or wait for input. |
+| L31-41 | `FORBIDDEN_ATTRIBUTES`: methods that are forbidden after a dot. Playwright ones that run JavaScript, change routing (which could undo our host guard), make raw requests, upload files, reach the context or browser, take screenshots elsewhere, or replace the page's content. pytest ones that could load other modules or replace the runner's fixtures (`fixture`, `usefixtures`, `main`...). |
+| L42-45 | `LOCATOR_METHODS`: the method names that create locators; their calls get checked against the inspection. |
+| L46 | `PAGE_LEVEL_LOCATORS`: `page.locator('body')` is allowed without being observed, because it means "the whole page" (used by `body()`). |
+| L49-55 | `LocatorCheck`: the result for one locator in the code: where, which expression, and a status (`verified`, `not_unique`, `not_observed`, `page_level`), plus the element and count. |
+| L58-64 | `ValidationReport`: `ok`, four lists of errors (syntax, safety, locator, structure), and every locator check (shown to the tester on the Review page). |
+| L67-73 | `normalize_expression`: two pieces of code can mean the same thing but be written differently (`"Login"` vs `'Login'`, extra spaces). Parsing to an AST and printing it back (`ast.unparse`) writes both the same way, so they compare equal. If it cannot be parsed, it is just trimmed. |
+| L76-84 | `build_locator_index(inspection)`: a dictionary from every observed candidate locator (normalised) to its element and match count. `setdefault` keeps the first entry if two elements share an expression. |
+| L87-89 | `_host_allowed(url, allowed_hosts)`: is this URL's host in the allowed set? |
+| L92-94 | `_check_safety(path, tree, allowed_hosts)`: walk *every* node of the syntax tree. |
+| L95-96 | Where the node is, for the message (`tests/test_x.py:12`). `getattr(node, "lineno", 0)` reads the line number if the node has one. This is the validator's own code, so it may use `getattr`. |
+| L97-100 | `import x`: refuse anything not allowed. |
+| L101-107 | `from x import y`: the module must be allowed or be our `pages` package; relative imports (`from . import ...`, `node.level` above 0) are refused; and forbidden names, or `*` (import everything), are refused. |
+| L108-109 | A function named `pytest_...` is a pytest *hook* that could change how pytest runs; refused. |
+| L110-111 | A forbidden built-in name anywhere (as a call, or even as a value): refused. |
+| L112-116 | Any `.__something` attribute (a door into Python's internals) is refused, except `__init__` for `super().__init__`; any forbidden attribute is refused. |
+| L117-118 | `global` and `nonlocal` statements are refused (no reason for a test to change outside variables). |
+| L119-121 | Any text constant that starts with `http://` or `https://` must point at an allowed host. A test cannot quietly visit another site. |
+| L122 | Return the errors. |
+| L125-131 | `_locator_calls(tree)`: find every locator call in the code. It is a *generator* (it `yield`s results one at a time). The docstring explains the second kind of result: a locator built from anything else yields `None`. |
+| L132-136 | Look only at calls of the form `<something>.<locator method>(...)`. |
+| L137-142 | Is the `<something>` exactly `page` or `self.page`? |
+| L143-148 | If so: rebuild the call as `page.<method>(...)` (so `self.page.locator(x)` and `page.locator(x)` compare the same), print it in normal form with `ast.unparse`, and yield the line number and expression. |
+| L149-150 | If not, yield `None` for the expression. This closes a gap an audit found: `p = page` followed by `p.locator("#anything")` used to be skipped entirely, so the locator was never checked. The same goes for a locator chained from another locator (`page.locator("form").locator("#x")`), whose owner is a call, not `page`. |
+| L153-155 | `_is_assertion(node)`: does this piece of code check something? |
+| L156-157 | An `assert` statement counts, unless what it checks is a constant: `assert True` checks nothing. The generator uses `assert` for alert dialogs (`dialog_contains`). |
+| L158-163 | Otherwise it must be a call of the form `expect(...).to_...(...)` or `expect(...).not_to_...(...)`. A bare `expect(page)` without a `.to_...` check does not count, because it checks nothing. |
+| L166-168 | `_check_tests(path, tree, seen_names)`: the structure check, starting an empty error list. `seen_names` is shared across all test files, so a clash between two files is caught too. |
+| L169-171 | Walk every function whose name starts with `test`, including methods inside a class (pytest runs those too). |
+| L172-177 | Two tests with the same name: in one file Python keeps only the last one, so a test would silently disappear. Report it; otherwise remember where this name was first seen. |
+| L178-180 | A test with no check at all (`_is_assertion` finds nothing anywhere in its body) would always pass. Report it. |
+| L181 | Return the errors. |
+| L184-187 | `validate_code(files, inspection, allowed_hosts)`: start a failing report, build the index, and allow the given hosts plus the inspected page's own host. |
+| L188 | An empty dictionary of test names seen so far, for the structure check. |
+| L190-191 | There must be at least one test file. |
+| L193-196 | For each file, in a stable order: its path must be allowed (`pages/__init__.py` is a special case). A bad name is a safety error, and the file is not examined further. |
+| L197-201 | **Syntax check**: parse the file; a `SyntaxError` is recorded with its line and message. |
+| L203 | **Safety check**. |
+| L204-205 | **Structure check**, for test files only (page objects have no tests). |
+| L207-213 | **Locator check**. A locator built from something other than `page` (`None`) is an error straight away. |
+| L214-218 | `page.locator('body')` is recorded as page-level and accepted. |
+| L219-224 | Not found in the index: `not_observed`, an error. |
+| L225-231 | Found: `verified` if it matched exactly one element, otherwise `not_unique` and an error. |
+| L232-235 | Record the check either way, so the UI can show every locator with its status. |
+| L237-239 | `ok` is true only if all four error lists are empty. Return the report. |
 
 ### 5.4 `app/runner_bridge.py`, lines 1-35 and 112-175
 
@@ -437,14 +450,14 @@ Lines 1-35 (the imports, `WORKER_SCRIPT` and `RunnerExecutionError`) are explain
 | L55 | A safe file name from the test's name. |
 | L56-59 | Take a full-page screenshot. If that fails (the page crashed), print a message instead of raising, so the test's own result is not replaced by a screenshot error. |
 
-### 5.7 `app/schemas.py`, lines 222-246
+### 5.7 `app/schemas.py`, lines 222-247
 
 | Lines | What they do |
 |---|---|
 | L222-231 | `TestResult`: one test's result. The test name and its case ID, the outcome (only the four allowed words), the duration, the failure message and details, and the screenshot's file name. `__test__ = False` stops pytest collecting this class. |
-| L234-246 | `TestRunRecord`: one run. Its ID and suite, which code version and plan version ran (so a run always points at exactly what was executed), which cases were selected, the overall status, the test duration (browser time, kept separate from model time as the brief asks), when, the results, and pytest's log. |
+| L234-247 | `TestRunRecord`: one run. Its ID and suite, which code version and plan version ran (so a run always points at exactly what was executed), which cases were selected, the overall status (`passed`, `failed`, `error`, or `incomplete` when something was skipped; the comment on L242 explains it), the test duration (browser time, kept separate from model time as the brief asks), when, the results, and pytest's log. |
 
-### 5.8 `app/main.py`, lines 477-613
+### 5.8 `app/main.py`, lines 477-621
 
 | Lines | What they do |
 |---|---|
@@ -460,27 +473,28 @@ Lines 1-35 (the imports, `WORKER_SCRIPT` and `RunnerExecutionError`) are explain
 | L534-536 | Re-validate on the server; any syntax, safety or locator error means **409**, even if the UI hid the button. |
 | L537-538 | Mark it approved and return the state. |
 | L545-546 | `RunRequest`: which case IDs to run; empty means all. |
-| L549-553 | `case_for_test(test_name, plan)`: find the case a test belongs to, by its exact generated name or, if the title changed, by its `test_<case id>_` prefix. |
-| L556-559 | `POST .../runs`: run the tests. |
-| L560-562 | The latest code must be approved (**Gate 2**), otherwise **409**. |
-| L563-565 | Validate **again** right before running. It is cheap, and it catches anything that changed since approval (for example a newer inspection). |
-| L567-568 | Load the exact plan version this code was generated from. |
-| L569-573 | Every requested case ID must exist (**400** otherwise). Turn the selected case IDs into test names. |
-| L575-576 | Load the inspection; make a new run ID. |
-| L577-578 | Take the run lock without waiting. If another run holds it, **409**: only one visible browser at a time. |
-| L579-585 | Run the tests in isolation. A runner failure becomes **502**. `finally` releases the lock whether the run worked or not. |
-| L587 | Turn each raw result into a `TestResult`, adding its case ID. `**item` passes every key of the dictionary as a named argument. |
-| L588-593 | The overall status: `error` if there were no results at all, `failed` if any test failed or errored, otherwise `passed`. |
-| L594-599 | Build the run record: what ran, against which versions, which cases (all if none were picked), the status, the time, the results and the log. |
-| L600-601 | Save it (Member 4) and return the suite state. |
-| L604-613 | `GET .../runs/{run_id}/screenshots/{name}`: check the suite, the run ID, that the run belongs to this suite, and that the file name matches `SCREENSHOT_NAME_RE` (letters, digits and `_`, ending `.png`, so no `../`). Build the path inside the run's own folder, return **404** if missing, otherwise send the PNG. |
+| L549-558 | `case_for_test(test_name, plan)`: find the case a test belongs to. First pass: the exact generated name. Second pass, for a test the tester renamed: its `test_<case id>_` prefix. Exact names go first because prefixes can overlap: `test_tc_1_...` starts with `test_tc_`, the prefix of a case called `TC`. |
+| L561-564 | `POST .../runs`: run the tests. |
+| L565-567 | The latest code must be approved (**Gate 2**), otherwise **409**. |
+| L568-570 | Validate **again** right before running. It is cheap, and it catches anything that changed since approval (for example a newer inspection). |
+| L572-573 | Load the exact plan version this code was generated from. |
+| L574-578 | Every requested case ID must exist (**400** otherwise). Turn the selected case IDs into test names. |
+| L580-581 | Load the inspection; make a new run ID. |
+| L582-583 | Take the run lock without waiting. If another run holds it, **409**: only one visible browser at a time. |
+| L584-590 | Run the tests in isolation. A runner failure becomes **502**. `finally` releases the lock whether the run worked or not. |
+| L592 | Turn each raw result into a `TestResult`, adding its case ID. `**item` passes every key of the dictionary as a named argument. |
+| L593-601 | The overall status: `error` if there were no results at all; `failed` if any test failed or errored; `passed` only if **every** test passed; otherwise `incomplete`. A skipped test checked nothing, so a run with one cannot count as a pass, even when every test was skipped. |
+| L602-607 | Build the run record: what ran, against which versions, which cases (all if none were picked), the status, the time, the results and the log. |
+| L608-609 | Save it (Member 4) and return the suite state. |
+| L612-621 | `GET .../runs/{run_id}/screenshots/{name}`: check the suite, the run ID, that the run belongs to this suite, and that the file name matches `SCREENSHOT_NAME_RE` (letters, digits and `_`, ending `.png`, so no `../`). Build the path inside the run's own folder, return **404** if missing, otherwise send the PNG. |
 
 ### 5.9 Questions you should be able to answer
 
 1. **Why generate code with templates instead of the model?** The creative choices were already approved in the plan. Templates copy locators straight from the inspection, so the code is grounded by construction and repeatable, and no model-written code ever runs.
 2. **What is the Page Object Model, and why use it?** Locators and actions live in one page class; tests only call its methods. A changed locator means one changed line, and the tests stay identical.
-3. **What does the validator check?** Syntax (`ast.parse`), safety (imports, dangerous calls, Playwright and pytest features, other hosts) and locators (observed, and unique).
+3. **What does the validator check?** Syntax (`ast.parse`), safety (imports, dangerous calls, Playwright and pytest features, other hosts), locators (built from `page`, observed, and unique) and structure (every test checks something, no duplicate names).
 4. **Why validate again just before running?** Approval and execution happen at different times. Re-checking right before execution makes sure the code that runs is still valid.
 5. **How is a test kept on the approved site?** The runner's `conftest.py` guards every page navigation in the browser context, and the validator rejects URLs to other hosts in the code.
 6. **How do results map back to test cases?** Test names start with the case ID (`test_tc1_...`), so `case_for_test` can match each JUnit result to its case.
 7. **Why a screenshot after every test, not just failures?** The brief asks for screenshots in the results, and a passing screen is useful evidence too. The fixture never hides the real result if a screenshot fails.
+8. **Why is a run with a skipped test "incomplete", not "passed"?** A skipped test checked nothing. Calling the run a pass would claim an approved case was verified when it never ran.

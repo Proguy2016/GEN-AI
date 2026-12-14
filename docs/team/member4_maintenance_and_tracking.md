@@ -210,7 +210,7 @@ The cache: `compute_request_hash` makes a *fingerprint* (SHA-256) of everything 
 
 @@code app/schemas.py 145-221@@
 
-@@code app/schemas.py 249-285@@
+@@code app/schemas.py 250-286@@
 
 ### 4.5 The routes: `app/main.py`
 
@@ -224,7 +224,7 @@ Telemetry:
 
 Rescan, repair (Gate 3), versions, diff and restore:
 
-@@code app/main.py 616-742@@
+@@code app/main.py 624-750@@
 
 ## 5. Explanation of the code
 
@@ -398,10 +398,10 @@ Rescan, repair (Gate 3), versions, diff and restore:
 | L176-181 | `AnalyzeResponse`: what Member 2's analyze route returns: the analysis, its telemetry and the averages. |
 | L189-198 | `Suite`: a group of test cases for one page. `baseline_inspection_id` is the inspection the current plan is grounded in; a repair or restore moves it. |
 | L201-219 | `ArtifactVersion`: one version of a plan or of code. The docstring states the rule: never edited in place; every change appends a new version. `kind` is only `"plan"` or `"code"`. `content` is JSON text. `source` records where it came from. `based_on`: for code, the plan version it was generated from. `approved_at`: when it passed its gate, or `None`. |
-| L249-252 | `AttributeChange`: one piece of evidence: which field, old value, new value. |
-| L255-260 | `MatchCandidate`: one possible new element: its ID, score, plain description, the attribute changes, and its locator. |
-| L263-273 | `ElementChange`: what happened to one element the plan uses: old ID, description and locator, the status (one of four words), the plain explanation, the proposed new element (empty when the tester must choose), the top candidates, and the affected cases. |
-| L276-285 | `MaintenanceReport`: one rescan: which suite, old and new inspections, which plan version it compared, when, the changes, the elements that are new on the page, and when the repair was applied (`None` until then). |
+| L250-253 | `AttributeChange`: one piece of evidence: which field, old value, new value. |
+| L256-261 | `MatchCandidate`: one possible new element: its ID, score, plain description, the attribute changes, and its locator. |
+| L264-274 | `ElementChange`: what happened to one element the plan uses: old ID, description and locator, the status (one of four words), the plain explanation, the proposed new element (empty when the tester must choose), the top candidates, and the affected cases. |
+| L277-286 | `MaintenanceReport`: one rescan: which suite, old and new inspections, which plan version it compared, when, the changes, the elements that are new on the page, and when the repair was applied (`None` until then). |
 
 ### 5.5 `app/main.py`: your routes
 
@@ -421,41 +421,41 @@ Rescan, repair (Gate 3), versions, diff and restore:
 | L265-271 | `GET /api/telemetry?source_url=...`: the public settings, the averages (for one page if a URL is given) and the recent calls. The Model usage page shows this. |
 | L274-280 | `GET /api/telemetry/export`: the same data as a downloadable JSON file, as evidence for the brief's feasibility and visibility requirement. |
 
-#### Rescan, repair, versions (L616-742)
+#### Rescan, repair, versions (L624-750)
 
 | Lines | What they do |
 |---|---|
-| L620-621 | `RescanRequest`: an optional new URL; empty means the same URL. |
-| L624-625 | `ApplyRepairRequest`: the tester's decisions, mapping old element ID to new element ID. |
-| L628-631 | `POST .../rescan`. |
-| L632-634 | A rescan compares against the **approved** plan; no approved plan is **409**. |
-| L635 | The old inspection, the one the approved plan is grounded in. |
-| L636-644 | Run a fresh inspection (Member 1) with the same scope and visibility settings, so the comparison is fair. A bad URL is **400**; a browser failure is **502**. |
-| L645 | Save the new inspection. |
-| L647 | Compare. |
-| L648-653 | Build and save the maintenance report. |
-| L654 | Return the suite state, which now includes the report. |
-| L657-660 | `POST .../repairs/{report_id}/apply`: **Gate 3**. |
-| L661-664 | The report must exist and belong to this suite (**404**). |
-| L665-666 | It must not have been applied already (**409**). |
-| L667-669 | The plan must not have changed since the rescan (**409**), because the report's analysis is about that exact plan version. |
-| L671-676 | Load the new inspection and the current plan, and apply the repair. A missing decision or unknown element is **400**. |
-| L678-683 | Keep the page-object names: read the current code's names (`attribute_names_in_code`, Member 3), work out each old element's new ID, and build `keep_names` (new ID to old name). The regenerated code then differs only in locators. |
-| L685 | The elements that actually changed (not `unchanged`). |
-| L686-689 | Save the repaired plan as a new version, source `repair`, grounded in the **new** inspection, with a note naming the report and elements. |
-| L690-691 | Approve it straight away. The comment explains why that is safe: the intent check proved the tests are unchanged, and the tester has just approved this repair at Gate 3. |
-| L692 | Regenerate the code from the repaired plan, keeping the names (Member 3). The code is a new, **unapproved** version, so it goes through Gate 2 again. |
-| L693 | The suite's baseline is now the new inspection. |
-| L695-696 | Mark the report applied and save it. |
-| L697-699 | Return the suite state plus the affected cases, which the Rescan page uses for its "approve code and rerun affected tests" button (2.6). |
-| L706-709 | `check_kind`: only `plan` or `code` (**400** otherwise). |
-| L712-715 | `GET .../versions/{kind}`: list versions, without their bulky content. |
-| L718-725 | `GET .../versions/{kind}/diff?old=2&new=3`: load both (**404** if either is missing) and return the unified diff. `old` and `new` come from the query string; FastAPI turns them into integers because the function says `int`. |
-| L728-731 | `POST .../versions/{kind}/{number}/restore`, with a docstring stating the rule: a restore copies into a **new** version, and the copy must pass its gate again. |
-| L732-735 | Load the old version (**404** if missing). |
-| L736-739 | Add a new version with the old content, source `restore`, a note, and the old version's `based_on`. |
-| L740-741 | Restoring a plan also moves the suite's baseline back to that plan's inspection. |
-| L742 | Return the suite state. |
+| L628-629 | `RescanRequest`: an optional new URL; empty means the same URL. |
+| L632-633 | `ApplyRepairRequest`: the tester's decisions, mapping old element ID to new element ID. |
+| L636-639 | `POST .../rescan`. |
+| L640-642 | A rescan compares against the **approved** plan; no approved plan is **409**. |
+| L643 | The old inspection, the one the approved plan is grounded in. |
+| L644-652 | Run a fresh inspection (Member 1) with the same scope and visibility settings, so the comparison is fair. A bad URL is **400**; a browser failure is **502**. |
+| L653 | Save the new inspection. |
+| L655 | Compare. |
+| L656-661 | Build and save the maintenance report. |
+| L662 | Return the suite state, which now includes the report. |
+| L665-668 | `POST .../repairs/{report_id}/apply`: **Gate 3**. |
+| L669-672 | The report must exist and belong to this suite (**404**). |
+| L673-674 | It must not have been applied already (**409**). |
+| L675-677 | The plan must not have changed since the rescan (**409**), because the report's analysis is about that exact plan version. |
+| L679-684 | Load the new inspection and the current plan, and apply the repair. A missing decision or unknown element is **400**. |
+| L686-691 | Keep the page-object names: read the current code's names (`attribute_names_in_code`, Member 3), work out each old element's new ID, and build `keep_names` (new ID to old name). The regenerated code then differs only in locators. |
+| L693 | The elements that actually changed (not `unchanged`). |
+| L694-697 | Save the repaired plan as a new version, source `repair`, grounded in the **new** inspection, with a note naming the report and elements. |
+| L698-699 | Approve it straight away. The comment explains why that is safe: the intent check proved the tests are unchanged, and the tester has just approved this repair at Gate 3. |
+| L700 | Regenerate the code from the repaired plan, keeping the names (Member 3). The code is a new, **unapproved** version, so it goes through Gate 2 again. |
+| L701 | The suite's baseline is now the new inspection. |
+| L703-704 | Mark the report applied and save it. |
+| L705-707 | Return the suite state plus the affected cases, which the Rescan page uses for its "approve code and rerun affected tests" button (2.6). |
+| L714-717 | `check_kind`: only `plan` or `code` (**400** otherwise). |
+| L720-723 | `GET .../versions/{kind}`: list versions, without their bulky content. |
+| L726-733 | `GET .../versions/{kind}/diff?old=2&new=3`: load both (**404** if either is missing) and return the unified diff. `old` and `new` come from the query string; FastAPI turns them into integers because the function says `int`. |
+| L736-739 | `POST .../versions/{kind}/{number}/restore`, with a docstring stating the rule: a restore copies into a **new** version, and the copy must pass its gate again. |
+| L740-743 | Load the old version (**404** if missing). |
+| L744-747 | Add a new version with the old content, source `restore`, a note, and the old version's `based_on`. |
+| L748-749 | Restoring a plan also moves the suite's baseline back to that plan's inspection. |
+| L750 | Return the suite state. |
 
 ### 5.6 Questions you should be able to answer
 

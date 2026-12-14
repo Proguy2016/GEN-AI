@@ -92,6 +92,6 @@ def build(src: Path) -> Path:
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]
-    for src in sorted(HERE.glob("*.md")):
+    for src in sorted(HERE.glob("member*.md")):  # the guides; README.md stays Markdown
         if not wanted or any(w in src.stem for w in wanted):
             print("built", build(src))
