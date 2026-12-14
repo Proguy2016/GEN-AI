@@ -5,7 +5,7 @@
    tester approves. Colour does jobs only:
      - enamel blue  = the line and the main actions
      - green / red / amber = passed / failed or closed / needs your attention
-   States switch in one step (no fades), like a signal changing aspect. */
+   States switch in one step, like a signal changing aspect; only the toast slides in. */
 
 @font-face {
   font-family: "Archivo";
@@ -34,11 +34,12 @@
   --surface-2: #f5f7fa;
   --rule: #d8dfe8;
   --rule-strong: #b8c3d1;
+  --field-border: #7a879c;  /* input and select edges: 3.6:1 on white (WCAG 1.4.11) */
   --ink: #14243a;
   --ink-2: #33455e;
   --muted: #56677f;
 
-  /* the lamps */
+  /* pass, fail and warning colours */
   --green: #1f9d55;
   --green-ink: #15703c;
   --green-soft: #e1f3e8;
@@ -113,7 +114,6 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
   text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 15px;
   background: var(--line-blue-3); color: var(--on-blue); border: 2px solid var(--line-blue-2);
 }
-.suite-pick select:hover { border-color: var(--on-blue-2); }
 
 /* The line: a continuous white track; stops and signals hang off it. */
 .line {
@@ -142,7 +142,6 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
   font: inherit; text-align: left; cursor: pointer;
   position: relative;
 }
-.stage-link:hover:not(:disabled) { background: var(--line-blue-2); }
 .stage-link .label { font-size: 16px; font-weight: 600; }
 .stage-link .sub { font-size: 13px; font-weight: 500; color: var(--on-blue-2); }
 /* stop marker on the track */
@@ -164,30 +163,19 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
 .stop.here .label { font-weight: 800; }
 .stop.here .sub { color: var(--on-blue); }
 
-/* Signals stand beside the track, never on it. */
+/* Each gate is a line of text beside the track. */
 .gate {
   display: flex; align-items: center; gap: var(--s3);
-  min-height: 44px;
-  padding: 0 var(--s4) 0 60px;
+  min-height: 40px;
+  padding: 0 var(--s4) 0 68px;
   font-size: 13px; font-weight: 600;
   color: var(--on-blue-2);
   position: relative;
 }
-.gate::before { /* the short arm from the track to the signal */
+.gate::before { /* the short arm from the track to the gate text */
   content: ""; position: absolute; left: 43px; top: 50%; width: 17px; height: 2px; background: var(--on-blue-2);
 }
 .gate.open { color: var(--on-blue); }
-.lamp {
-  flex: none;
-  display: inline-flex; flex-direction: column; justify-content: space-evenly; align-items: center;
-  width: 20px; height: 34px;
-  border-radius: 5px;
-  background: #0a1626;
-  border: 1px solid #2c4468;
-}
-.lamp i { width: 9px; height: 9px; border-radius: 50%; background: #29364a; }
-.lamp i.red { background: #ff5747; box-shadow: 0 0 0 2px rgba(255, 87, 71, 0.25); }
-.lamp i.green { background: #39e388; box-shadow: 0 0 0 2px rgba(57, 227, 136, 0.25); }
 
 .status-line {
   display: flex; flex-wrap: wrap; gap: 6px var(--s2); align-items: center;
@@ -195,13 +183,8 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
   border-top: 1px solid var(--line-blue-2);
   font-size: 13px; color: var(--on-blue-2);
 }
-.status-line .mono { color: var(--on-blue); font-size: 12.5px; }
-.status-line .key { width: 100%; font-weight: 600; }
-.status-line .key::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
-.status-line .key.ok { color: var(--on-blue); }
-.status-line .key.ok::before { background: #39e388; }
-.status-line .key.missing { color: #ffd08a; }
-.status-line .key.missing::before { background: var(--amber); }
+.status-line:empty { display: none; }
+.status-line .key.missing { color: #ffd08a; font-weight: 600; }
 
 /* ---------- Work area ---------- */
 
@@ -231,26 +214,27 @@ a { color: var(--line-blue); text-underline-offset: 3px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
 .panel-head h3 { margin-bottom: 0; }
 .grid-2 { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s5); align-items: start; }
-.stack { display: grid; gap: var(--s4); }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
 .row { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; }
+.row > * { min-width: 0; }
 .row.end { justify-content: flex-end; }
 .row > div > input, .row > div > select { width: 100%; }
 
-label.field { display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+label.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
 input[type="text"], input[type="url"], input:not([type]), select, textarea {
   font: inherit;
   font-size: 15px;
   color: var(--ink);
   background: var(--surface);
-  border: 2px solid var(--rule-strong);
+  border: 2px solid var(--field-border);
   border-radius: var(--r-sm);
   padding: 7px 10px;
+  max-width: 100%;
   min-height: 40px;
 }
 input::placeholder, textarea::placeholder { color: #5f6c80; }
 textarea { resize: vertical; min-height: 72px; line-height: 1.45; }
-input:hover, select:hover, textarea:hover { border-color: var(--muted); }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--line-blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+input:focus, select:focus, textarea:focus { border-color: var(--line-blue); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--line-blue); width: 17px; height: 17px; }
 .check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
 
@@ -267,18 +251,13 @@ button, a.button {
   cursor: pointer;
 }
 a.button { display: inline-flex; align-items: center; text-decoration: none; }
-button:hover:not(:disabled), a.button:hover { background: var(--blue-soft); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { border-color: var(--rule-strong); color: #7a8699; background: var(--surface-2); cursor: not-allowed; }
 button.primary { background: var(--line-blue); color: var(--on-blue); }
-button.primary:hover:not(:disabled) { background: var(--line-blue-2); border-color: var(--line-blue-2); }
-button.approve { background: var(--green); border-color: var(--green); color: #fff; }
-button.approve:hover:not(:disabled) { background: var(--green-ink); border-color: var(--green-ink); }
+button.approve { background: var(--green-ink); border-color: var(--green-ink); color: #fff; }
 button.primary:disabled, button.approve:disabled { background: var(--rule); border-color: var(--rule); color: #66748a; }
 button.ghost { border-color: transparent; background: none; color: var(--line-blue); padding: 0 var(--s2); min-height: 32px; }
-button.ghost:hover:not(:disabled) { background: var(--blue-soft); }
 button.danger-ghost { border-color: transparent; background: none; color: var(--red-ink); padding: 0 var(--s2); min-height: 32px; }
-button.danger-ghost:hover:not(:disabled) { background: var(--red-soft); }
 button.busy { position: relative; color: transparent !important; }
 button.busy::after {
   content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px;
@@ -296,13 +275,13 @@ button.busy-text::before {
 }
 button.busy-text:disabled { cursor: progress; }
 button.primary.busy-text:disabled { background: var(--line-blue-2); border-color: var(--line-blue-2); color: var(--on-blue); }
-button.approve.busy-text:disabled { background: var(--green-ink); border-color: var(--green-ink); color: #fff; }
+button.approve.busy-text:disabled { background: #0f5a30; border-color: #0f5a30; color: #fff; }
 
 /* ---------- Chips, stamps, notices ---------- */
 
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 2px 10px; border-radius: 999px;
+  padding: 2px 8px; border-radius: var(--r-sm);
   font-size: 13px; font-weight: 700;
   background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--rule);
   white-space: nowrap;
@@ -311,22 +290,11 @@ button.approve.busy-text:disabled { background: var(--green-ink); border-color: 
 .chip.fail { background: var(--red-soft); color: var(--red-ink); border-color: transparent; }
 .chip.warn { background: var(--amber-soft); color: var(--amber-ink); border-color: transparent; }
 .chip.info { background: var(--blue-soft); color: var(--line-blue); border-color: transparent; }
-.chip.pass::before, .chip.fail::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 
-/* A stamp is a gate's state, shown as a signal: green lamp = approved, red = waiting. */
-.stamp {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 8px 14px 8px 12px;
-  border-radius: var(--r-sm);
-  background: var(--line-blue); color: var(--on-blue);
-  font-weight: 700; font-size: 14px; white-space: nowrap;
-}
+/* A stamp states a gate's result in words: approved text is green, waiting text is muted. */
+.stamp { font-weight: 700; font-size: 15px; color: var(--green-ink); white-space: nowrap; }
 .stamp svg { display: none; }
-.stamp::before {
-  content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%;
-  background: #39e388; box-shadow: 0 0 0 3px rgba(57, 227, 136, 0.3);
-}
-.stamp.pending::before { background: #ff5747; box-shadow: 0 0 0 3px rgba(255, 87, 71, 0.3); }
+.stamp.pending { color: var(--muted); font-weight: 600; }
 
 .notice { padding: var(--s3) var(--s4); border-radius: var(--r-sm); border: 2px solid var(--rule); background: var(--surface-2); }
 .notice.error { background: var(--red-soft); border-color: #f1c2bc; color: #7c1d14; }
@@ -345,7 +313,7 @@ th, td { text-align: left; padding: 10px var(--s3); border-bottom: 1px solid var
 th { font-size: 13px; font-weight: 700; color: var(--muted); background: var(--surface-2); position: sticky; top: 0; z-index: 1; }
 tr:last-child td { border-bottom: 0; }
 tbody tr.selectable { cursor: pointer; }
-tbody tr.selectable:hover, tbody tr.hovered { background: var(--blue-soft); }
+tbody tr.hovered { background: var(--blue-soft); }
 td.num, th.num { text-align: right; }
 td .sub { color: var(--muted); font-size: 13px; }
 .locator { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; color: var(--ink); }
@@ -363,8 +331,8 @@ td .sub { color: var(--muted); font-size: 13px; }
 /* ---------- Design: test cases ---------- */
 
 .case { border: 2px solid var(--rule); border-radius: var(--r); background: var(--surface); }
-.case-head { display: grid; grid-template-columns: 72px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r-flush) var(--r-flush) 0 0; }
-.case-body { padding: var(--s4); display: grid; gap: var(--s4); }
+.case-head { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r-flush) var(--r-flush) 0 0; }
+.case-body { padding: var(--s4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
 .case-id { font: 700 15px var(--mono); color: var(--line-blue); }
 .case table select, .case table input { width: 100%; min-height: 36px; padding: 4px 8px; font-size: 14px; }
 .case .refs { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: center; }
@@ -380,8 +348,7 @@ td .sub { color: var(--muted); font-size: 13px; }
 /* ---------- Code review ---------- */
 
 .tabs { display: flex; gap: var(--s1); border-bottom: 2px solid var(--rule); margin-bottom: var(--s3); flex-wrap: wrap; }
-.tabs button { border: 0; border-radius: 0; background: none; font: 600 13px var(--mono); color: var(--muted); }
-.tabs button:hover:not(:disabled) { background: none; color: var(--ink); }
+.tabs button { border: 0; border-radius: 0; background: none; font: 600 13px var(--mono); color: var(--muted); max-width: 100%; overflow-wrap: anywhere; text-align: start; }
 .tabs button[aria-selected="true"] { color: var(--line-blue); box-shadow: inset 0 -3px 0 var(--line-blue); }
 textarea.code {
   width: 100%; min-height: 480px; line-height: 1.6; tab-size: 4; white-space: pre;
@@ -411,7 +378,7 @@ textarea.code {
 
 .change { border: 2px solid var(--rule); border-radius: var(--r); background: var(--surface); }
 .change-head { display: flex; justify-content: space-between; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 2px solid var(--rule); background: var(--surface-2); border-radius: var(--r-flush) var(--r-flush) 0 0; }
-.change-body { padding: var(--s4); display: grid; gap: var(--s4); }
+.change-body { padding: var(--s4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
 .evidence td { font-size: 14px; }
 .evidence .old { color: var(--red-ink); text-decoration: line-through; text-decoration-color: rgba(163, 39, 28, 0.5); }
 .evidence .new { color: var(--green-ink); font-weight: 600; }
@@ -431,10 +398,28 @@ textarea.code {
   position: fixed; right: var(--s6); bottom: var(--s6); max-width: 460px; z-index: 50;
   padding: var(--s3) var(--s4); border-radius: var(--r-sm); box-shadow: var(--shadow);
   background: var(--line-blue); color: #fff; font-size: 15px; font-weight: 500;
-  visibility: hidden;
+  display: flex; align-items: center; gap: var(--s3);
+  visibility: hidden; opacity: 0; translate: 0 8px;
+  transition: opacity 150ms ease-out, translate 150ms ease-out, visibility 0s 150ms;
 }
-.toast.show { visibility: visible; }
+.toast.show { visibility: visible; opacity: 1; translate: 0 0; transition: opacity 200ms ease-out, translate 200ms ease-out; }
+.toast button { flex: none; min-height: 32px; border-color: rgba(255, 255, 255, 0.7); background: none; color: #fff; padding: 0 var(--s3); }
 .toast.error { background: var(--red-ink); }
+
+/* Hover styles only where a pointer can hover; on touch a tap would leave them stuck on. */
+@media (hover: hover) {
+  .suite-pick select:hover { border-color: var(--on-blue-2); }
+  .stage-link:hover:not(:disabled) { background: var(--line-blue-2); }
+  input:hover, select:hover, textarea:hover { border-color: var(--muted); }
+  button:hover:not(:disabled), a.button:hover { background: var(--blue-soft); }
+  button.primary:hover:not(:disabled) { background: var(--line-blue-2); border-color: var(--line-blue-2); }
+  button.approve:hover:not(:disabled) { background: #0f5a30; border-color: #0f5a30; }
+  button.ghost:hover:not(:disabled) { background: var(--blue-soft); }
+  button.danger-ghost:hover:not(:disabled) { background: var(--red-soft); }
+  tbody tr.selectable:hover { background: var(--blue-soft); }
+  .tabs button:hover:not(:disabled) { background: none; color: var(--ink); }
+  .toast button:hover { background: rgba(255, 255, 255, 0.15); }
+}
 
 details > summary { cursor: pointer; font-weight: 600; color: var(--line-blue); }
 
@@ -474,11 +459,8 @@ details > summary { cursor: pointer; font-weight: 600; color: var(--line-blue); 
   .stage-link .dot { left: 50%; top: 13px; margin: 0 0 0 -12px; }
   .stop.here .dot { left: 50%; top: 10px; margin: 0 0 0 -15px; }
   .stop.here .stage-link::after { top: auto; bottom: 0; left: 8px; right: 8px; width: auto; height: 4px; }
-  .gate { width: 28px; flex: none; min-height: 0; padding: 36px 0 0; justify-content: center; }
-  .gate::before { left: 50%; top: 28px; width: 2px; height: 8px; margin-left: -1px; }
-  .gate > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .gate { display: none; }
   .status-line { padding: var(--s2) var(--s4); }
-  .status-line .key { width: auto; }
   .stage-area { padding: var(--s4); }
   .stage-head h2 { font-size: 28px; }
 }

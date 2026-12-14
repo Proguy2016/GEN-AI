@@ -28,7 +28,7 @@ export function renderRun() {
   const runButton = h("button", {
     class: "primary", type: "button",
     disabled: !approved,
-    "data-busy": "Running tests in the browser...",
+    "data-busy": "Running tests in the browser…",
     onclick: () => withBusy(runButton, async () => {
       if (chosenCases.size === 0) throw new Error("Tick at least one test case.");
       toast("Running tests in a visible browser. Watch the new window.");
@@ -114,7 +114,7 @@ function durationBar(result, run) {
 }
 
 function feedbackBox(result, run) {
-  const text = h("textarea", { rows: 2, placeholder: "Tell the model what to change in this case, e.g. the expected message is really ..." });
+  const text = h("textarea", { rows: 2, placeholder: "Tell the model what to change in this case, e.g. the expected message is really …" });
   return h("div", { class: "stack" },
     h("label", { class: "field" }, `Feedback on ${result.case_id || result.test_name}`, text),
     h("div", {}, h("button", {

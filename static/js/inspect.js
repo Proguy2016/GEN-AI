@@ -13,7 +13,7 @@ export function initInspect() {
     event.preventDefault();
     const button = document.getElementById("btn-inspect");
     await withBusy(button, async () => {
-      toast("Opening a visible browser to inspect the page...");
+      toast("Opening a visible browser to inspect the page…");
       const record = await api("POST", "/api/inspections", {
         url: document.getElementById("url-input").value.trim(),
         scope_selector: document.getElementById("scope-input").value.trim(),
@@ -170,7 +170,7 @@ function analysisPanel(record) {
   const output = h("div", { id: "analysis-output" });
   const button = h("button", {
     class: "primary", type: "button",
-    "data-busy": "The model is analysing...",
+    "data-busy": "The model is analysing…",
     onclick: () => withBusy(button, async () => {
       if (state.selected.size === 0) throw new Error("Select at least one element first.");
       const resp = await api("POST", "/api/analyze", {

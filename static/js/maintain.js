@@ -41,10 +41,10 @@ function rescanForm(suite) {
   const approved = Boolean(suite.plan.version.approved_at);
   const button = h("button", {
     class: "primary", type: "button", disabled: !approved,
-    "data-busy": "Rescanning the page...",
+    "data-busy": "Rescanning the page…",
     onclick: () => withBusy(button, async () => {
       affectedAfterRepair = null;
-      toast("Rescanning the page in the isolated browser...");
+      toast("Rescanning the page in the isolated browser…");
       setSuite(await api("POST", `/api/suites/${suite.suite.suite_id}/rescan`, { url: url.value.trim() }));
       toast("Rescan compared with the stored inspection.");
     }),
@@ -129,13 +129,13 @@ function rerunPanel() {
   const cases = affectedAfterRepair;
   const button = h("button", {
     class: "approve", type: "button",
-    "data-busy": "Running affected tests...",
+    "data-busy": "Running affected tests…",
     onclick: () => withBusy(button, async () => {
       if (!code.version.approved_at) {
         if (!code.validation.ok) throw new Error("The regenerated code failed validation. Review it in stage 3.");
         await api("POST", `/api/suites/${suite.suite.suite_id}/code/approve`, { version: code.version.number });
       }
-      toast(`Running ${cases.join(", ")} in a visible browser...`);
+      toast(`Running ${cases.join(", ")} in a visible browser…`);
       const next = await api("POST", `/api/suites/${suite.suite.suite_id}/runs`, { case_ids: cases });
       affectedAfterRepair = null;
       preselectCases(cases);

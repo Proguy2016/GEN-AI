@@ -41,12 +41,6 @@ function gateOpen(stageId) {
   return false;
 }
 
-/** A signal lamp head: red while the gate is closed, green once it is approved. */
-function lamp(open) {
-  return h("span", { class: "lamp", "aria-hidden": "true" },
-    h("i", { class: open ? "" : "red" }), h("i", { class: open ? "green" : "" }));
-}
-
 /** The workflow rail is drawn as a rail line: one stop per stage, a signal at each gate. */
 function renderRail() {
   const items = [];
@@ -66,7 +60,8 @@ function renderRail() {
     if (stage.gateAfter) {
       const open = gateOpen(stage.id);
       const text = `${stage.gateAfter}: ${stage.gateWhat} ${open ? "approved" : "not approved yet"}`;
-      items.push(h("li", { class: `gate ${open ? "open" : "locked"}`, title: text }, lamp(open), h("span", {}, text)));
+      const short = `${stage.gateAfter}: ${open ? `${stage.gateWhat} approved` : "waiting"}`;
+      items.push(h("li", { class: `gate ${open ? "open" : "locked"}`, title: text }, h("span", {}, short)));
     }
   });
   mount(document.getElementById("rail"), items);
@@ -74,14 +69,12 @@ function renderRail() {
   document.querySelector(".stop.here")?.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
+/** The rail only says something about setup when it is broken: a missing API key. */
 function renderStatus() {
   const cfg = state.config;
   if (!cfg) return;
   mount(document.getElementById("status-line"),
-    h("span", {}, "Model"),
-    h("b", { class: "mono" }, cfg.configured_model),
-    h("span", { class: `key ${cfg.api_key_configured ? "ok" : "missing"}` },
-      cfg.api_key_configured ? "API key set" : "Set GEMINI_API_KEY in .env"));
+    cfg.api_key_configured ? null : h("span", { class: "key missing" }, "Set GEMINI_API_KEY in .env to use the model"));
 }
 
 const RENDERERS = {
@@ -89,12 +82,19 @@ const RENDERERS = {
   maintain: renderMaintain, history: renderHistory, usage: renderUsage,
 };
 
-function goTo(stageId) {
+function goTo(stageId, moveFocus = true) {
   current = stageId;
   document.querySelectorAll(".stage").forEach((section) => section.classList.toggle("hidden", section.dataset.stage !== stageId));
   renderRail();
   RENDERERS[stageId]?.();
   document.getElementById("stage-area").scrollTop = 0;
+  // Switching stage is like a page change: update the tab title and move focus to the new heading.
+  const heading = document.querySelector(`#stage-${stageId} h2`);
+  document.title = `${heading.textContent} - Web Testing Assistant`;
+  if (moveFocus) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
 }
 
 async function refreshSuiteList() {
@@ -131,7 +131,7 @@ async function start() {
     toast(`Could not load settings: ${err.message}`, "error");
   }
   await refreshSuiteList();
-  goTo("inspect");
+  goTo("inspect", false);
 }
 
 // Hooks used by the UI regression test (tests/test_ui_escaping.py) and handy in the console.

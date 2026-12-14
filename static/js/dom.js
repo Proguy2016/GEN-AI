@@ -59,16 +59,22 @@ export function formatTime(iso) {
 let toastTimer = null;
 export function toast(message, kind = "") {
   const el = document.getElementById("toast");
-  el.textContent = message;
-  el.className = `toast show ${kind}`;
+  const hide = () => { el.className = "toast"; };
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.className = "toast"; }, kind === "error" ? 7000 : 3500);
+  el.className = `toast show ${kind}`;
+  if (kind === "error") {
+    // An error stays until the tester dismisses it, so it cannot vanish before it is read.
+    mount(el, h("span", {}, message), h("button", { type: "button", onclick: hide }, "Dismiss"));
+  } else {
+    el.textContent = message;
+    toastTimer = setTimeout(hide, 3500);
+  }
 }
 
 /**
  * Run an async action with a busy button, and show errors as a toast.
  * Slow actions (a browser run, a model call) give the button a data-busy text: while it
- * runs, the button says what is happening and counts the seconds, e.g. "Running tests... 6 s".
+ * runs, the button says what is happening and counts the seconds, e.g. "Running tests… 6 s".
  */
 export async function withBusy(button, action) {
   const label = button ? button.textContent : "";

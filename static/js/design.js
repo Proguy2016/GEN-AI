@@ -59,10 +59,10 @@ function newSuiteForm() {
   const notes = h("textarea", { rows: 2, placeholder: "Anything else the model should know (optional)" });
   const button = h("button", {
     class: "primary", type: "button",
-    "data-busy": "The model is drafting...",
+    "data-busy": "The model is drafting…",
     onclick: () => withBusy(button, async () => {
       if (!goal.value.trim()) throw new Error("Describe the testing goal first.");
-      toast("The model is drafting test cases...");
+      toast("The model is drafting test cases…");
       const suite = await api("POST", "/api/suites", {
         inspection_id: inspection.inspection_id,
         name: name.value.trim() || "Test suite",
@@ -123,12 +123,12 @@ function feedbackPanel(plan) {
   }
   const button = h("button", {
     class: "primary", type: "button",
-    "data-busy": "The model is revising...",
+    "data-busy": "The model is revising…",
     onclick: () => withBusy(button, async () => {
       const payload = { feedback: feedback.value, answers: {}, run_id: runId };
       answers.forEach(({ q, input }) => { if (input.value.trim()) payload.answers[q] = input.value.trim(); });
       if (dirty) throw new Error("Save or discard your edits first, so the model revises the version you see.");
-      toast("The model is revising the plan...");
+      toast("The model is revising the plan…");
       setSuite(await api("POST", `/api/suites/${state.suite.suite.suite_id}/plan/revise`, payload));
       toast("Revised plan saved as a new version. Compare versions in History.");
     }),
